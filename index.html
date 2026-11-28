@@ -472,7 +472,51 @@
                   <label class="block text-xs font-semibold text-slate-600 mb-1">
                     切線內縮去邊 (<span id="big-inset-val">2</span>%)
                   </label>
-                  <input id="big-grid-inset" type="range" min="0" max="10" step="0.5" value="2" oninput="document.getElementById('big-inset-val').textContent=this.value; reSliceBigGrid()" class="w-full mt-1" />
+                  <input id="big-grid-inset" type="range" min="0" max="10" step="0.5" value="2" oninput="document.getElementById('big-inset-val').textContent=this.value; updateBigGridPreviewOnly()" onchange="reSliceBigGrid()" class="w-full mt-1" />
+                </div>
+              </div>
+
+              <!-- 切線左右 / 上下微調 -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-navy">切線位置微調（避免遮到主圖）</span>
+                  <button type="button" onclick="resetBigGridAdjustments()" class="text-[11px] font-bold text-line-dark hover:underline">
+                    一鍵歸零
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      ↔ 左右平移 (<span id="big-offset-x-val">0</span>%)
+                    </label>
+                    <input
+                      id="big-grid-offset-x"
+                      type="range"
+                      min="-15"
+                      max="15"
+                      step="0.5"
+                      value="0"
+                      oninput="document.getElementById('big-offset-x-val').textContent=(this.value > 0 ? '+' : '') + this.value; updateBigGridPreviewOnly()"
+                      onchange="reSliceBigGrid()"
+                      class="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      ↕ 上下平移 (<span id="big-offset-y-val">0</span>%)
+                    </label>
+                    <input
+                      id="big-grid-offset-y"
+                      type="range"
+                      min="-15"
+                      max="15"
+                      step="0.5"
+                      value="0"
+                      oninput="document.getElementById('big-offset-y-val').textContent=(this.value > 0 ? '+' : '') + this.value; updateBigGridPreviewOnly()"
+                      onchange="reSliceBigGrid()"
+                      class="w-full"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1555,19 +1599,21 @@ ${promptText}
       });
     }
 
-    function sliceGridImage(img, layout = '4x2', insetPct = 2) {
+    function sliceGridImage(img, layout = '4x2', insetPct = 2, offsetXPct = 0, offsetYPct = 0) {
       const cols = layout === '2x4' ? 2 : 4;
       const rows = layout === '2x4' ? 4 : 2;
       const cellW = img.width / cols;
       const cellH = img.height / rows;
       const padX = cellW * (insetPct / 100);
       const padY = cellH * (insetPct / 100);
+      const shiftX = cellW * (offsetXPct / 100);
+      const shiftY = cellH * (offsetYPct / 100);
 
       const canvases = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const sx = Math.round(c * cellW + padX);
-          const sy = Math.round(r * cellH + padY);
+          const sx = Math.round(c * cellW + padX + shiftX);
+          const sy = Math.round(r * cellH + padY + shiftY);
           const sw = Math.max(10, Math.round(cellW - padX * 2));
           const sh = Math.max(10, Math.round(cellH - padY * 2));
 
@@ -1575,7 +1621,8 @@ ${promptText}
           cvs.width = sw;
           cvs.height = sh;
           const ctx = cvs.getContext('2d');
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          // 使用座標平移繪製，即使邊緣格微調超出原圖邊界也能安全留透明而不報錯或變形
+          ctx.drawImage(img, -sx, -sy);
           canvases.push(cvs);
         }
       }
@@ -1891,15 +1938,16 @@ ${promptText}
     async function handleBigGridUpload(file) {
       if (!file) return;
       try {
-        bigGridSourceImg = await loadImageFromFile(file);
+        const img = await loadImageFromFile(file);
+        bigGridSourceImg = img;
         await reSliceBigGrid();
-        showToast('已完成 8 格拼圖自動切圖與智慧去背！', 'success');
+        showToast('已完成 4×2 拼圖自動切圖與智慧去背！', 'success');
       } catch (err) {
-        showToast('圖片解析失敗：' + err.message, 'error');
+        showToast('拼圖載入失敗：' + err.message, 'error');
       }
     }
 
-    function drawGridPreview(img, layout, insetPct) {
+    function drawGridPreview(img, layout, insetPct, offsetXPct = 0, offsetYPct = 0) {
       const wrap = document.getElementById('big-grid-preview-wrap');
       const cvs = document.getElementById('big-grid-preview-canvas');
       if (!wrap || !cvs || !img) return;
@@ -1918,24 +1966,54 @@ ${promptText}
       const ch = cvs.height / rows;
       const px = cw * (insetPct / 100);
       const py = ch * (insetPct / 100);
+      const shiftX = cw * (offsetXPct / 100);
+      const shiftY = ch * (offsetYPct / 100);
 
       ctx.strokeStyle = '#EF4444';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          ctx.strokeRect(c * cw + px, r * ch + py, cw - px * 2, ch - py * 2);
+          ctx.strokeRect(c * cw + px + shiftX, r * ch + py + shiftY, cw - px * 2, ch - py * 2);
         }
       }
     }
 
-    async function reSliceBigGrid() {
-      if (!bigGridSourceImg) return;
+    function getBigGridParams() {
       const layout = document.getElementById('big-grid-layout').value;
       const insetPct = parseFloat(document.getElementById('big-grid-inset').value) || 0;
-      drawGridPreview(bigGridSourceImg, layout, insetPct);
+      const offsetXPct = parseFloat(document.getElementById('big-grid-offset-x')?.value) || 0;
+      const offsetYPct = parseFloat(document.getElementById('big-grid-offset-y')?.value) || 0;
+      return { layout, insetPct, offsetXPct, offsetYPct };
+    }
 
-      const slices = sliceGridImage(bigGridSourceImg, layout, insetPct);
+    /** 拖曳滑桿時僅即時更新紅線預覽，保持畫面流暢 */
+    function updateBigGridPreviewOnly() {
+      if (!bigGridSourceImg) return;
+      const { layout, insetPct, offsetXPct, offsetYPct } = getBigGridParams();
+      drawGridPreview(bigGridSourceImg, layout, insetPct, offsetXPct, offsetYPct);
+    }
+
+    /** 一鍵歸零切線平移與內縮 */
+    function resetBigGridAdjustments() {
+      const insetEl = document.getElementById('big-grid-inset');
+      const oxEl = document.getElementById('big-grid-offset-x');
+      const oyEl = document.getElementById('big-grid-offset-y');
+      if (insetEl) insetEl.value = 2;
+      if (oxEl) oxEl.value = 0;
+      if (oyEl) oyEl.value = 0;
+      document.getElementById('big-inset-val').textContent = '2';
+      document.getElementById('big-offset-x-val').textContent = '0';
+      document.getElementById('big-offset-y-val').textContent = '0';
+      if (bigGridSourceImg) reSliceBigGrid();
+    }
+
+    async function reSliceBigGrid() {
+      if (!bigGridSourceImg) return;
+      const { layout, insetPct, offsetXPct, offsetYPct } = getBigGridParams();
+      drawGridPreview(bigGridSourceImg, layout, insetPct, offsetXPct, offsetYPct);
+
+      const slices = sliceGridImage(bigGridSourceImg, layout, insetPct, offsetXPct, offsetYPct);
       bigStickers = slices.map((rawCanvas, idx) => ({
         id: Date.now() + idx,
         rawCanvas,
