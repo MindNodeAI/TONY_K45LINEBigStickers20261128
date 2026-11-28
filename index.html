@@ -282,7 +282,34 @@
 
             <!-- 8 句貼圖文案編輯器 -->
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-2">步驟 2：編輯 8 句貼圖文案與動作（繁體中文）</label>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-xs font-bold text-slate-600">步驟 2：編輯 8 句貼圖文案與動作（繁體中文）</label>
+                  <span id="theme-series-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-line-light text-line-dark border border-line/30">
+                    第 1/5 組
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="cycleThemeCaptions()"
+                    title="依序切換同主題下一組不重複文案，方便製作 16/24/32/40 張系列貼圖"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-line hover:bg-line-dark text-white text-xs font-bold shadow-sm transition"
+                  >
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    換一組系列文案
+                  </button>
+                  <button
+                    type="button"
+                    onclick="shuffleThemeCaptions()"
+                    title="從同主題 40 句文案庫隨機抽選 8 句不重複靈感"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                  >
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5 text-line-dark"></i>
+                    隨機靈感
+                  </button>
+                </div>
+              </div>
               <div id="captions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <!-- 由 JS 動態產生 8 個輸入框 -->
               </div>
@@ -490,11 +517,21 @@
             <div>
               <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
                 <span>去背容差值（Tolerance）</span>
-                <span id="big-tol-val" class="text-navy font-bold">32</span>
+                <span id="big-tol-val" class="text-navy font-bold">18</span>
               </div>
-              <input id="big-bg-tol" type="range" min="5" max="90" value="32" oninput="document.getElementById('big-tol-val').textContent=this.value" onchange="reprocessAllBigStickers()" class="w-full" />
-              <p class="text-[11px] text-slate-400">自動偵測四角背景色由外往內去背，保護角色內部白色不被誤刪</p>
+              <input id="big-bg-tol" type="range" min="4" max="70" value="18" oninput="document.getElementById('big-tol-val').textContent=this.value" onchange="reprocessAllBigStickers()" class="w-full" />
+              <p class="text-[11px] text-slate-400">僅偵測四角純背景色由外往內去背，容差建議 14～24 之間</p>
             </div>
+
+            <label class="flex items-start gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 cursor-pointer">
+              <input id="big-protect-white" type="checkbox" checked onchange="reprocessAllBigStickers()" class="rounded accent-line w-4 h-4 mt-0.5 shrink-0" />
+              <span>
+                🛡️ 保護純白貼紙邊框（防主圖破裂）
+                <span class="block text-[11px] font-normal text-emerald-700/80 mt-0.5">
+                  自動將白色外框設為安全邊界，避免去背穿透白邊吃進角色主圖
+                </span>
+              </span>
+            </label>
 
             <div>
               <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
@@ -999,241 +1036,350 @@
     // =========================================================================
     // 1. 全域狀態與常數定義
     // =========================================================================
-    const THEME_PRESETS = {
+    // 每個主題內建 5 組不重複系列（共 40 句），方便學員製作 8/16/24/32/40 張同主題系列貼圖
+    const THEME_SERIES_POOLS = {
       daily: [
-        '早安！元氣滿滿',
-        '謝謝你！大感謝',
-        'OK！沒問題',
-        '辛苦了！拍拍',
-        '哈哈哈哈笑死',
-        '拜託拜託～',
-        '太讚了吧！',
-        '晚安！好夢喔'
+        {
+          label: '基礎問候',
+          items: ['早安！元氣滿滿', '謝謝你！大感謝', 'OK！沒問題', '辛苦了！拍拍', '哈哈哈哈笑死', '拜託拜託～', '太讚了吧！', '晚安！好夢喔']
+        },
+        {
+          label: '聊天附和',
+          items: ['真的假的？！', '原來如此！', '我也是耶！', '有道理喔～', '太厲害了吧', '等等我一下', '沒關係啦～', '懂了懂了！']
+        },
+        {
+          label: '情緒反應',
+          items: ['嚇我一跳！', '超開心的啦', '嗚嗚好感動', '好無奈喔…', '氣噗噗！哼', '驚呆了！！', '偷偷觀察中', '心累想放空']
+        },
+        {
+          label: '邀約生活',
+          items: ['吃飽了嗎？', '出發囉！GO', '喝杯咖啡吧', '正在路上囉', '週末約起來', '肚子好餓喔', '買起來！！', '先去忙一下']
+        },
+        {
+          label: '暖心加油',
+          items: ['加油！你可以的', '照顧好自己喔', '天氣冷多穿點', '一切都會順利', '給你滿滿能量', '別太累了喔', '隨時找我聊', '今天也要開心']
+        }
       ],
       work: [
-        '收到！馬上處理',
-        '開會中稍後回',
-        '報告！已完成',
-        '加油！撐住啊',
-        '準時下班萬歲',
-        '感恩有你神隊友',
-        '等等我思考一下',
-        '太強了！佩服'
+        {
+          label: '日常回報',
+          items: ['收到！馬上處理', '開會中稍後回', '報告！已完成', '加油！撐住啊', '準時下班萬歲', '感恩有你神隊友', '等等我思考一下', '太強了！佩服']
+        },
+        {
+          label: '會議協作',
+          items: ['已寄出請查收', '這提案超棒！', '請問有空聊嗎', '先筆記起來！', '確認無誤 OK', '再麻煩您了！', '我們同步一下', '已更新最新版本']
+        },
+        {
+          label: '危機救援',
+          items: ['十萬火急！！', '救命啊支援一下', '馬上修正中！', '抱歉久等了！', '冷靜！深呼吸', '交給我來搞定', '差點嚇出冷汗', '順利排雷成功']
+        },
+        {
+          label: '職場心聲',
+          items: ['靈魂已出竅…', '需要咖啡續命', '今天星期幾？', '好想放連假喔', '腦袋當機中…', '默默加班中', '薪水小偷出沒', '終於撐到週五']
+        },
+        {
+          label: '感謝讚美',
+          items: ['效率超高！！', '專業就是不一樣', '感謝大大協助', '合作愉快喔！', '辛苦大家了！', '績效爆表啦！', '有你真安心', '慶功宴約起來']
+        }
       ],
       festival: [
-        '恭喜發財！大吉大利',
-        '生日快樂！願望成真',
-        '新年快樂！好運旺旺',
-        '平安順心！天天開心',
-        '中秋快樂！月圓人圓',
-        '聖誕快樂！幸福滿滿',
-        '心想事成！步步高升',
-        '祝福滿滿！好運到'
+        {
+          label: '經典年節',
+          items: ['恭喜發財！大吉大利', '生日快樂！願望成真', '新年快樂！好運旺旺', '平安順心！天天開心', '中秋快樂！月圓人圓', '聖誕快樂！幸福滿滿', '心想事成！步步高升', '祝福滿滿！好運到']
+        },
+        {
+          label: '開運招財',
+          items: ['財源滾滾來！', '大賺一筆發大財', '紅包拿來謝謝', '好運連連擋不住', '貴人相助萬事興', '業績長紅爆單！', '招財進寶大豐收', '數錢數到手軟']
+        },
+        {
+          label: '生日派對',
+          items: ['壽星最大！乾杯', '祝你永遠十八歲', '蛋糕吃起來！', '禮物拆到手軟', '開心度過每一天', '許願通通實現！', 'Happy Birthday!', '為你大聲歡呼']
+        },
+        {
+          label: '四季佳節',
+          items: ['端午安康吃粽子', '情人節快樂喔', '母親節辛苦了', '父親節快樂！', '元宵吃湯圓囉', '冬至平安團圓', '跨年嗨起來！', '假期愉快放鬆去']
+        },
+        {
+          label: '暖心祝福',
+          items: ['身體健康最重要', '闔家平安喜樂', '笑口常開好彩頭', '順風順水好兆頭', '幸福常伴左右', '好夢成真每一天', '滿滿福氣送給你', '感謝一路相伴']
+        }
       ],
       couple: [
-        '好想你喔！',
-        '抱一個嘛～',
-        '對不起啦原諒我',
-        '最愛你了！啾咪',
-        '今天也辛苦寶貝了',
-        '等你下班吃好料',
-        '哼！不理你了',
-        '晚安親一個'
+        {
+          label: '甜蜜日常',
+          items: ['好想你喔！', '抱一個嘛～', '對不起啦原諒我', '最愛你了！啾咪', '今天也辛苦寶貝了', '等你下班吃好料', '哼！不理你了', '晚安親一個']
+        },
+        {
+          label: '撒嬌討拍',
+          items: ['人家要抱抱～', '誇我誇我快誇我', '今天好想賴著你', '你去哪裡了啦', '給我呼呼拍拍', '秒回我好不好', '人家會害羞啦', '只准喜歡我喔']
+        },
+        {
+          label: '關心叮嚀',
+          items: ['到家跟我說喔', '記得按時吃飯', '出門小心安全', '多喝溫開水喔', '早點睡別熬夜', '下雨記得帶傘', '累了就靠著我', '隨時都在你身邊']
+        },
+        {
+          label: '吃喝約會',
+          items: ['今天晚餐吃什麼', '走！去喝珍奶', '帶你去吃大餐', '週末去哪裡玩', '想跟你看電影', '幫你買好宵夜囉', '快出來約會啦', '這家一定超好吃']
+        },
+        {
+          label: '告白放閃',
+          items: ['遇見你真好❤️', '滿眼都是你！', '你是我的全世界', '每天都更愛你', '心動一百萬次', '牽緊緊不放開', '永遠在一起喔', '比心心送給你']
+        }
       ],
       custom: null
     };
 
+    let currentThemeSetIndex = 0;
+
     const POPUP_EFFECTS = [
-      { id: 'bounce',    name: '1. 彈跳滿版登場（Bounce Pop）' },
-      { id: 'impact',    name: '2. 衝擊放大震動（Zoom Impact）' },
-      { id: 'hearts',    name: '3. 愛心噴發滿版（Heart Burst）' },
-      { id: 'sparkles',  name: '4. 星光閃耀慶祝（Starry Sparkle）' },
-      { id: 'swing',     name: '5. 歡樂搖擺律動（Happy Swing）' },
-      { id: 'spin',      name: '6. 360度旋風登場（Spin Zoom）' },
-      { id: 'shake',     name: '7. 震撼抖動驚訝（Shock Shake）' },
-      { id: 'heartbeat', name: '8. 心跳脈動光暈（Heartbeat Pulse）' },
-      { id: 'slide',     name: '9. 滑入定格彈跳（Slide & Bounce）' },
-      { id: 'confetti',  name: '10. 彩帶慶典派對（Confetti Party）' }
+      { id: 'zoom-burst', name: '💥 震撼放大衝擊', desc: '快速彈出放大搭配光芒放射' },
+      { id: 'bounce-pop', name: '🏀 彈跳Q彈登場', desc: '充滿活力的上下彈性跳動' },
+      { id: 'shake-impact', name: '⚡ 誇張震動搖晃', desc: '高張力左右抖動與驚嘆效果' },
+      { id: 'heart-shower', name: '💖 滿版愛心雨', desc: '角色微擺搭配滿天飛舞愛心' },
+      { id: 'confetti-blast', name: '🎉 派對彩帶噴發', desc: '歡慶彩紙四散噴發特效' },
+      { id: 'spin-stars', name: '✨ 閃耀星光旋轉', desc: '閃亮星星環繞與輕盈搖擺' },
+      { id: 'slide-swoosh', name: '💨 疾速滑入煞車', desc: '從側邊帥氣滑入並彈性回正' },
+      { id: 'float-sparkle', name: '🌟 夢幻漂浮微光', desc: '柔和上下漂浮與閃爍星點' },
+      { id: 'rainbow-pulse', name: '🌈 彩虹光環脈動', desc: '彩色擴散波紋與節奏縮放' },
+      { id: 'comic-zoom', name: '💢 漫畫集中線衝刺', desc: '熱血漫畫速度線聚焦主體' }
     ];
 
+    // Prompt / SKILL 預覽分頁狀態
+    let activePromptPreviewTab = 'prompt';
+
     // 大貼圖工坊狀態
+    let bigUploadMode = 'grid';
     let bigGridSourceImg = null;
-    let bigStickers = []; // { id, rawCanvas, processedCanvas, dataUrl, byteSize }
+    let bigStickers = []; // { id, rawCanvas, processedCanvas, blob, sizeBytes }
     let bigMainIndex = 0;
 
     // 全螢幕貼圖工坊狀態
-    let popupStickers = []; // { id, cleanCanvas, thumbUrl, effectId, apngSize, cnumUsed }
+    let popupStickers = []; // { id, rawCanvas, effectId, apngBytes, apngBlob }
     let popupMainIndex = 0;
     let popupSelectedIndex = 0;
-    let popupAnimTimer = null;
-    let popupCurrentFrame = 0;
-
-    // 分頁一預覽模式 ('prompt' | 'skill')
-    let activePromptPreviewTab = 'prompt';
+    let popupPreviewTimer = null;
+    let popupPreviewFrame = 0;
 
     // =========================================================================
-    // 2. 初始化與通用工具函式
+    // 2. 通用 UI 工具：Toast、分頁切換、剪貼簿
     // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      initPromptCaptions();
-      applyThemePreset();
-      enforcePopupDurationRule();
-      setupDragDrop();
-    });
-
-    /** 顯示 Toast 通知（取代 alert） */
-    function showToast(message, type = 'success') {
+    function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-navy text-white border-l-4 border-line',
-        info: 'bg-slate-800 text-white border-l-4 border-sky-400',
-        warning: 'bg-amber-900 text-amber-50 border-l-4 border-amber-400',
-        error: 'bg-rose-900 text-rose-50 border-l-4 border-rose-400'
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        info: 'bg-navy text-white border-slate-700'
       };
-      toast.className = `${colors[type] || colors.success} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 opacity-0 translate-y-2`;
-      toast.innerHTML = `<span>${message}</span>`;
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="leading-snug">${message}</span>`;
       container.appendChild(toast);
+      if (window.lucide) lucide.createIcons({ root: toast });
 
       requestAnimationFrame(() => {
-        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.remove('translate-y-2', 'opacity-0');
       });
 
       setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-0', '-translate-y-1');
         setTimeout(() => toast.remove(), 300);
-      }, 3200);
+      }, 3400);
     }
 
-    /** 切換三大工作分頁 */
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-white', 'text-navy', 'shadow-sm');
-        btn.classList.add('text-slate-600');
+      ['prompt', 'big', 'popup'].forEach(t => {
+        const panel = document.getElementById(`panel-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!panel || !btn) return;
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-navy', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+          btn.classList.add('text-slate-600');
+        }
       });
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      activeBtn.classList.add('bg-white', 'text-navy', 'shadow-sm');
-      activeBtn.classList.remove('text-slate-600');
 
       if (tabName === 'popup' && popupStickers.length > 0) {
         startPopupLivePreview();
       } else {
         stopPopupLivePreview();
       }
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
-    /** 格式化檔案大小 */
-    function formatBytes(bytes) {
-      if (!bytes) return '0 KB';
-      if (bytes < 1024) return `${bytes} B`;
-      const kb = bytes / 1024;
-      if (kb < 1024) return `${kb.toFixed(1)} KB`;
-      return `${(kb / 1024).toFixed(2)} MB`;
-    }
-
-    /** 計算 dataURL 預估位元組大小 */
-    function dataUrlByteSize(dataUrl) {
-      const base64 = dataUrl.split(',')[1] || '';
-      return Math.floor((base64.length * 3) / 4);
-    }
-
-    /** 將 File 讀取為 HTMLImageElement */
-    function loadImageFromFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    /** 設定拖拉上傳監聽 */
-    function setupDragDrop() {
-      const dz = document.getElementById('big-grid-dropzone');
-      if (!dz) return;
-      ['dragenter', 'dragover'].forEach(evt => {
-        dz.addEventListener(evt, e => {
-          e.preventDefault();
-          dz.classList.add('border-line', 'bg-line-light/40');
-        });
-      });
-      ['dragleave', 'drop'].forEach(evt => {
-        dz.addEventListener(evt, e => {
-          e.preventDefault();
-          dz.classList.remove('border-line', 'bg-line-light/40');
-        });
-      });
-      dz.addEventListener('drop', e => {
-        const file = e.dataTransfer.files[0];
-        if (file && file.type.startsWith('image/')) {
-          handleBigGridUpload(file);
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast(successMsg, 'success');
+        } else {
+          showToast('複製失敗，請手動全選文字複製', 'warning');
         }
-      });
+      } catch (err) {
+        showToast('瀏覽器限制自動複製，請手動選取複製', 'warning');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function formatKB(bytes) {
+      return (bytes / 1024).toFixed(1) + ' KB';
     }
 
     // =========================================================================
-    // 3. 分頁一：AI 生圖 Prompt 工坊 & SKILL.md 產生器
+    // 3. 分頁一：AI 生圖 Prompt 與 SKILL.md 工坊
     // =========================================================================
-    function initPromptCaptions() {
+    function initCaptionsInputs() {
       const grid = document.getElementById('captions-grid');
+      if (!grid) return;
       grid.innerHTML = '';
       for (let i = 0; i < 8; i++) {
-        const div = document.createElement('div');
-        div.className = 'flex items-center gap-1.5';
-        div.innerHTML = `
-          <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-center gap-2';
+        wrap.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
           <input
-            type="text"
             id="caption-${i}"
+            type="text"
             oninput="updatePromptOutput()"
-            class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-line"
-            placeholder="第 ${i + 1} 張貼圖文案"
+            placeholder="第 ${i + 1} 張貼圖文案..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-line"
           />
         `;
-        grid.appendChild(div);
+        grid.appendChild(wrap);
       }
     }
 
     function toggleCustomCharacter() {
-      const sel = document.getElementById('prompt-character').value;
-      const customInput = document.getElementById('prompt-character-custom');
-      if (sel === 'custom') {
-        customInput.classList.remove('hidden');
-        customInput.focus();
+      const sel = document.getElementById('prompt-character');
+      const custom = document.getElementById('prompt-character-custom');
+      if (!sel || !custom) return;
+      if (sel.value === 'custom') {
+        custom.classList.remove('hidden');
+        custom.focus();
       } else {
-        customInput.classList.add('hidden');
+        custom.classList.add('hidden');
       }
     }
 
-    function applyThemePreset() {
+    function applyThemePreset(resetSet = true) {
       const theme = document.getElementById('prompt-theme').value;
-      const list = THEME_PRESETS[theme];
-      if (list) {
-        list.forEach((txt, i) => {
+      const sets = THEME_SERIES_POOLS[theme];
+      const badge = document.getElementById('theme-series-badge');
+
+      if (sets && sets.length > 0) {
+        if (resetSet) currentThemeSetIndex = 0;
+        const activeSet = sets[currentThemeSetIndex % sets.length];
+        activeSet.items.forEach((txt, i) => {
           const el = document.getElementById(`caption-${i}`);
           if (el) el.value = txt;
         });
+        if (badge) {
+          badge.textContent = `第 ${(currentThemeSetIndex % sets.length) + 1}/${sets.length} 組 · ${activeSet.label}`;
+        }
+      } else if (badge) {
+        badge.textContent = '自訂文案';
       }
       updatePromptOutput();
     }
 
-    function updatePromptOutput() {
-      const type = document.querySelector('input[name="promptType"]:checked').value;
-      const layout = document.querySelector('input[name="promptLayout"]:checked').value;
+    /** 同主題依序切換下一組不重複系列文案（方便製作 16 / 24 / 32 / 40 張系列貼圖） */
+    function cycleThemeCaptions() {
+      const theme = document.getElementById('prompt-theme').value;
+      const sets = THEME_SERIES_POOLS[theme];
+
+      if (!sets || sets.length === 0) {
+        shuffleThemeCaptions();
+        return;
+      }
+
+      currentThemeSetIndex = (currentThemeSetIndex + 1) % sets.length;
+      const activeSet = sets[currentThemeSetIndex];
+      activeSet.items.forEach((txt, i) => {
+        const el = document.getElementById(`caption-${i}`);
+        if (el) el.value = txt;
+      });
+
+      const badge = document.getElementById('theme-series-badge');
+      if (badge) {
+        badge.textContent = `第 ${currentThemeSetIndex + 1}/${sets.length} 組 · ${activeSet.label}`;
+      }
+      updatePromptOutput();
+      showToast(`已切換至第 ${currentThemeSetIndex + 1}/${sets.length} 組系列文案「${activeSet.label}」，Prompt 已同步更新！`, 'success');
+    }
+
+    /** 從同主題 40 句文案庫中隨機抽取 8 句不重複靈感 */
+    function shuffleThemeCaptions() {
+      const theme = document.getElementById('prompt-theme').value;
+      const sets = THEME_SERIES_POOLS[theme];
+      const allPool = sets
+        ? sets.flatMap(s => s.items)
+        : Object.values(THEME_SERIES_POOLS).filter(Boolean).flatMap(arr => arr.flatMap(s => s.items));
+
+      const currentVals = new Set();
+      for (let i = 0; i < 8; i++) {
+        const v = (document.getElementById(`caption-${i}`)?.value || '').trim();
+        if (v) currentVals.add(v);
+      }
+
+      let candidates = allPool.filter(item => !currentVals.has(item));
+      if (candidates.length < 8) candidates = [...allPool];
+
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      const picked = candidates.slice(0, 8);
+      picked.forEach((txt, i) => {
+        const el = document.getElementById(`caption-${i}`);
+        if (el) el.value = txt;
+      });
+
+      const badge = document.getElementById('theme-series-badge');
+      if (badge) {
+        badge.textContent = '🎲 隨機靈感混搭';
+      }
+      updatePromptOutput();
+      showToast('已從同主題文案庫隨機換上 8 句全新靈感，Prompt 已同步更新！', 'info');
+    }
+
+    function buildPromptText() {
+      const type = document.querySelector('input[name="promptType"]:checked')?.value || 'big';
+      const layout = document.querySelector('input[name="promptLayout"]:checked')?.value || 'grid4x2';
       const charSel = document.getElementById('prompt-character').value;
-      const character = charSel === 'custom'
-        ? (document.getElementById('prompt-character-custom').value.trim() || '可愛原創 Q 版角色')
-        : charSel;
+      const charCustom = (document.getElementById('prompt-character-custom').value || '').trim();
+      const character = charSel === 'custom' ? (charCustom || '可愛原創吉祥物角色') : charSel;
       const style = document.getElementById('prompt-style').value;
 
       const captions = [];
@@ -1242,27 +1388,33 @@
         captions.push(val || `貼圖文案 ${i + 1}`);
       }
 
-      const typeSpec = type === 'big'
+      const typeSection = type === 'big'
         ? `【貼圖類型：LINE 大貼圖（Big Stickers）】
 - 構圖比例：每張貼圖採「直式 3:5 修長構圖」（對應最終 396×660 px），讓角色全身或大半身直向伸展，搭配醒目大字，充滿視覺張力。`
         : `【貼圖類型：LINE 全螢幕貼圖（Pop-up Stickers）】
-- 構圖比例：每張貼圖採「正方居中飽滿構圖」（對應 480×480 px 滿版動態主體），角色動作幅度大、表情誇張有戲劇張力，四周預留少許安全邊距方便後續加動態特效。`;
+- 構圖比例：每張貼圖採「1:1 正方居中飽滿構圖」（對應最終 480×480 px），角色動作誇張具爆發力，四周保留適度安全邊距以利後續加上滿版動態特效。`;
 
-      const gridRatioText = type === 'big' ? '4:3 或 6:5 橫向 4×2 網格拼圖' : '16:9 橫向 4×2 網格拼圖';
-      const layoutSpec = layout === 'grid4x2'
-        ? `【版面配置：4欄 × 2列 八格拼圖（一次生成 8 張）】
-- 請生成一張高解析度「${gridRatioText}」，平均劃分為 8 個獨立方格（上排 4 格、下排 4 格）。
-- 嚴格要求：每格內的角色、道具與文字必須完全獨立置中，絕對不可超出格子邊界，也不可與相鄰格子重疊，且不要畫出任何黑色格線或外框線。`
-        : `【版面配置：單張精細生成模式】
-- 請先生成第 1 張貼圖（文案：「${captions[0]}」），之後我會依序請你以完全相同的角色外觀、服裝與畫風生成第 2～8 張，請保持高度角色一致性。`;
+      let layoutSection = '';
+      if (layout === 'grid4x2') {
+        const ratioHint = type === 'big' ? '4:3 或 6:5 橫向 4×2 網格拼圖' : '16:9 橫向 4×2 網格拼圖';
+        layoutSection = `【版面配置：4欄 × 2列 八格拼圖（一次生成 8 張）】
+- 請生成一張高解析度「${ratioHint}」，平均劃分為 8 個獨立方格（上排 4 格、下排 4 格）。
+- 嚴格要求：每格內的角色、道具與文字必須完全獨立置中，絕對不可超出格子邊界，也不可與相鄰格子重疊，且不要畫出任何黑色格線或外框線。`;
+      } else {
+        const singleRatio = type === 'big' ? '3:5 直式單張' : '1:1 正方單張';
+        layoutSection = `【版面配置：單張精細生成（${singleRatio}）】
+- 請先生成第 1 張貼圖（文案：「${captions[0]}」），待確認角色外觀與畫風滿意後，我再請你依序生成第 2～8 張，全程保持角色外觀 100% 一致。`;
+      }
 
-      const captionLines = captions.map((c, idx) => `  ${idx + 1}. 動作與表情搭配文案：「${c}」`).join('\n');
+      const captionLines = captions
+        .map((c, idx) => `  ${idx + 1}. 動作與表情搭配文案：「${c}」`)
+        .join('\n');
 
-      const promptText = `你是一位專精 LINE Creators Market 暢銷貼圖的商業插畫師。請依以下嚴格規格生成貼圖素材：
+      return `你是一位專精 LINE Creators Market 暢銷貼圖的商業插畫師。請依以下嚴格規格生成貼圖素材：
 
-${typeSpec}
+${typeSection}
 
-${layoutSpec}
+${layoutSection}
 
 【角色與畫風設定】
 - 主角設定：${character}（所有貼圖中的角色外觀、服裝、五官與比例必須保持 100% 一致）
@@ -1275,73 +1427,10 @@ ${captionLines}
 1. 純色背景：整張圖片背景必須為完全均勻的「純淺灰色單色背景（#E5E5E5）」，嚴禁出現任何漸層、紋理、地板陰影、投影或裝飾背景雜物。
 2. 貼紙白邊：每一組角色與文字的外圍，都必須加上一圈「加粗且閉合的純白色貼紙邊框（Thick Solid White Sticker Die-Cut Outline）」，讓後續自動去背時能乾淨保留主體。
 3. 文字設計：所有繁體中文皆採用活潑可愛、粗體高可讀性的「POP 手繪字體」，字體色彩鮮明並搭配深色細描邊與白色外框，絕對不可出現錯別字或簡體字。
-4. 畫面純淨：線條銳利、無模糊雜訊、無浮水印、無簽名、無任何版權字樣或額外邊框線。`;
-
-      document.getElementById('prompt-output').value = promptText;
-      const skillEl = document.getElementById('skill-output');
-      if (skillEl) {
-        skillEl.value = buildSkillMdContent(promptText);
-      }
+4. 純淨畫面：線條銳利、無模糊雜訊、無浮水印、無簽名、無任何版權字樣或額外邊框線。`;
     }
 
-    /** 切換「生圖 Prompt 預覽」與「完整 SKILL.md 預覽」雙頁籤 */
-    function switchPromptPreviewTab(mode) {
-      activePromptPreviewTab = mode;
-      const btnPrompt = document.getElementById('preview-tab-prompt');
-      const btnSkill = document.getElementById('preview-tab-skill');
-      const outPrompt = document.getElementById('prompt-output');
-      const outSkill = document.getElementById('skill-output');
-      const copyLabel = document.getElementById('copy-tab-btn-label');
-
-      if (mode === 'prompt') {
-        btnPrompt.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
-        btnSkill.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-navy transition';
-        outPrompt.classList.remove('hidden');
-        outSkill.classList.add('hidden');
-        copyLabel.textContent = '複製 Prompt';
-      } else {
-        btnSkill.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
-        btnPrompt.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-navy transition';
-        outSkill.classList.remove('hidden');
-        outPrompt.classList.add('hidden');
-        copyLabel.textContent = '複製 SKILL.md';
-      }
-    }
-
-    function copyTextFromElement(el, successMsg) {
-      const wasHidden = el.classList.contains('hidden');
-      if (wasHidden) el.classList.remove('hidden');
-      el.select();
-      el.setSelectionRange(0, 999999);
-      try {
-        document.execCommand('copy');
-        showToast(successMsg, 'success');
-      } catch (err) {
-        showToast('複製失敗，請手動選取文字複製', 'error');
-      } finally {
-        if (wasHidden) el.classList.add('hidden');
-      }
-    }
-
-    function copyPrompt() {
-      copyTextFromElement(
-        document.getElementById('prompt-output'),
-        '已複製 AI 生圖 Prompt！可直接貼到 Gemini 或 ChatGPT 生圖'
-      );
-    }
-
-    function copyCurrentPromptTab() {
-      if (activePromptPreviewTab === 'skill') {
-        copyTextFromElement(
-          document.getElementById('skill-output'),
-          '已複製完整 SKILL.md 教學範本（含 TONY 老師版權宣告）！'
-        );
-      } else {
-        copyPrompt();
-      }
-    }
-
-    function buildSkillMdContent(currentPrompt) {
+    function buildSkillMdContent(promptText) {
       return `# LINE 大貼圖 & 全螢幕貼圖 AI 創作實戰 SKILL.md
 
 ## TONY 老師原創與版權宣告
@@ -1354,6 +1443,7 @@ ${captionLines}
 
 引用本 Skill 時，請註明作者與來源。依適用法律得利用的情形外，重製、改作、公開散布或作為商業教材使用，須事先取得作者授權。LINE 名稱、商標及其他第三方素材的權利歸各權利人所有。
 
+> 製作單位：TonyStudio（TONY 楊文澤 老師）
 > 適用工具：Gemini / ChatGPT +「LINE 大貼圖 & 全螢幕貼圖 創作與上架工坊」
 
 ---
@@ -1381,7 +1471,7 @@ ${captionLines}
 
 ## 4. 目前客製化生圖 Prompt 範本
 \`\`\`text
-${currentPrompt}
+${promptText}
 \`\`\`
 
 ## 5. 學員三步驟上架流程
@@ -1391,230 +1481,327 @@ ${currentPrompt}
 `;
     }
 
+    function updatePromptOutput() {
+      const promptText = buildPromptText();
+      const promptEl = document.getElementById('prompt-output');
+      const skillEl = document.getElementById('skill-output');
+      if (promptEl) promptEl.value = promptText;
+      if (skillEl) skillEl.value = buildSkillMdContent(promptText);
+    }
+
+    function switchPromptPreviewTab(tab) {
+      activePromptPreviewTab = tab;
+      const pTab = document.getElementById('preview-tab-prompt');
+      const sTab = document.getElementById('preview-tab-skill');
+      const pOut = document.getElementById('prompt-output');
+      const sOut = document.getElementById('skill-output');
+      const label = document.getElementById('copy-tab-btn-label');
+
+      if (tab === 'prompt') {
+        pTab.classList.add('bg-white', 'text-navy', 'shadow-sm');
+        pTab.classList.remove('text-slate-600');
+        sTab.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+        sTab.classList.add('text-slate-600');
+        pOut.classList.remove('hidden');
+        sOut.classList.add('hidden');
+        if (label) label.textContent = '複製 Prompt';
+      } else {
+        sTab.classList.add('bg-white', 'text-navy', 'shadow-sm');
+        sTab.classList.remove('text-slate-600');
+        pTab.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+        pTab.classList.add('text-slate-600');
+        sOut.classList.remove('hidden');
+        pOut.classList.add('hidden');
+        if (label) label.textContent = '複製 SKILL.md';
+      }
+    }
+
+    function copyPrompt() {
+      const promptEl = document.getElementById('prompt-output');
+      if (promptEl) copyTextToClipboard(promptEl.value, '已複製 AI 生圖 Prompt！可直接貼到 Gemini 或 ChatGPT 使用');
+    }
+
+    function copyCurrentPromptTab() {
+      if (activePromptPreviewTab === 'skill') {
+        const skillEl = document.getElementById('skill-output');
+        if (skillEl) copyTextToClipboard(skillEl.value, '已複製完整 SKILL.md 教學範本！');
+      } else {
+        copyPrompt();
+      }
+    }
+
     function downloadSkillMd() {
-      const currentPrompt = document.getElementById('prompt-output').value;
-      const skillContent = buildSkillMdContent(currentPrompt);
-      const blob = new Blob([skillContent], { type: 'text/markdown;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'LINE_Sticker_Creator_SKILL.md';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('已下載 SKILL.md 教學範本（含 TONY 老師版權宣告）！', 'success');
+      const skillEl = document.getElementById('skill-output');
+      const content = skillEl ? skillEl.value : buildSkillMdContent(buildPromptText());
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      triggerDownload(blob, 'LINE_Sticker_Creator_SKILL.md');
+      showToast('已下載 LINE_Sticker_Creator_SKILL.md 教學範本！', 'success');
     }
 
     // =========================================================================
-    // 4. 核心影像引擎：邊緣 Flood-Fill 智慧去背、裁切、白邊與合規排版
+    // 4. 核心影像處理引擎（切圖、四角中位數純淨去背 + 白邊保護牆、白框、縮放）
     // =========================================================================
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('圖片載入失敗'));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error('檔案讀取失敗'));
+        reader.readAsDataURL(file);
+      });
+    }
 
-    /**
-     * 從圖片四角自動偵測背景色並執行 BFS Flood-Fill 去背
-     * @param {HTMLCanvasElement} srcCanvas
-     * @param {Object} opts { enableBgRemoval, tolerance, feather, autoTrim, strokeWidth }
-     * @returns {HTMLCanvasElement} 去背裁切後的乾淨畫布
-     */
-    function processStickerCanvas(srcCanvas, opts) {
-      const w = srcCanvas.width;
-      const h = srcCanvas.height;
-      const work = document.createElement('canvas');
-      work.width = w;
-      work.height = h;
-      const ctx = work.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(srcCanvas, 0, 0);
+    function sliceGridImage(img, layout = '4x2', insetPct = 2) {
+      const cols = layout === '2x4' ? 2 : 4;
+      const rows = layout === '2x4' ? 4 : 2;
+      const cellW = img.width / cols;
+      const cellH = img.height / rows;
+      const padX = cellW * (insetPct / 100);
+      const padY = cellH * (insetPct / 100);
 
-      if (opts.enableBgRemoval) {
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const data = imgData.data;
+      const canvases = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const sx = Math.round(c * cellW + padX);
+          const sy = Math.round(r * cellH + padY);
+          const sw = Math.max(10, Math.round(cellW - padX * 2));
+          const sh = Math.max(10, Math.round(cellH - padY * 2));
 
-        // 偵測四角邊緣像素作為背景參考色（排除已透明像素）
-        const samplePoints = [
-          [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
-          [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
-        ];
-        const bgColors = [];
-        for (const [sx, sy] of samplePoints) {
-          const x = Math.max(0, Math.min(w - 1, sx));
-          const y = Math.max(0, Math.min(h - 1, sy));
-          const idx = (y * w + x) * 4;
-          if (data[idx + 3] > 200) {
-            bgColors.push([data[idx], data[idx + 1], data[idx + 2]]);
+          const cvs = document.createElement('canvas');
+          cvs.width = sw;
+          cvs.height = sh;
+          const ctx = cvs.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          canvases.push(cvs);
+        }
+      }
+      return canvases;
+    }
+
+    /** 取得四個角落 5×5 區域的中位數 RGB，避免誤觸角色主圖 */
+    function sampleCornerMedianBg(data, w, h) {
+      const rs = [], gs = [], bs = [];
+      const patch = 5;
+      const corners = [
+        [0, 0],
+        [Math.max(0, w - patch), 0],
+        [0, Math.max(0, h - patch)],
+        [Math.max(0, w - patch), Math.max(0, h - patch)]
+      ];
+      for (const [cx, cy] of corners) {
+        for (let dy = 0; dy < patch && cy + dy < h; dy++) {
+          for (let dx = 0; dx < patch && cx + dx < w; dx++) {
+            const idx = ((cy + dy) * w + (cx + dx)) * 4;
+            if (data[idx + 3] > 200) {
+              rs.push(data[idx]);
+              gs.push(data[idx + 1]);
+              bs.push(data[idx + 2]);
+            }
           }
         }
+      }
+      if (rs.length === 0) return null;
+      rs.sort((a, b) => a - b);
+      gs.sort((a, b) => a - b);
+      bs.sort((a, b) => a - b);
+      const mid = Math.floor(rs.length / 2);
+      return [rs[mid], gs[mid], bs[mid]];
+    }
 
-        if (bgColors.length > 0) {
-          // 取中位/平均背景色，並支援多參考色比對
-          const tol = opts.tolerance || 32;
-          const tolSq = tol * tol * 3;
-          const visited = new Uint8Array(w * h);
-          const removed = new Uint8Array(w * h);
-          const queue = new Int32Array(w * h);
-          let head = 0, tail = 0;
+    /** Flood-Fill 智慧去背（內建純白貼紙邊框保護牆，防止穿透白邊導致主圖破裂） */
+    function removeBackgroundFloodFill(sourceCanvas, tolerance = 18, feather = 1, protectWhiteOutline = true) {
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(sourceCanvas, 0, 0);
 
-          const isBgPixel = (idx4) => {
-            if (data[idx4 + 3] < 20) return true;
-            const r = data[idx4], g = data[idx4 + 1], b = data[idx4 + 2];
-            for (let c = 0; c < bgColors.length; c++) {
-              const dr = r - bgColors[c][0];
-              const dg = g - bgColors[c][1];
-              const db = b - bgColors[c][2];
-              if (dr * dr + dg * dg + db * db <= tolSq) return true;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      const bg = sampleCornerMedianBg(data, w, h);
+      if (!bg) return out;
+
+      const [bgR, bgG, bgB] = bg;
+      const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+      // 只有背景不是純白時，才啟動「純白邊框保護牆」
+      const useWhiteWall = protectWhiteOutline && bgLum < 244;
+
+      const tolSq = tolerance * tolerance * 3;
+      const visited = new Uint8Array(w * h);
+      const isBg = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0;
+      let tail = 0;
+
+      const isPureWhiteWall = (r, g, b) => {
+        if (!useWhiteWall) return false;
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        // 高亮度且低飽和度（純白 / 近純白貼紙外框）
+        return minC >= 242 && (maxC - minC) <= 14;
+      };
+
+      const matchesBg = (idx4) => {
+        const a = data[idx4 + 3];
+        if (a < 25) return true;
+        const r = data[idx4];
+        const g = data[idx4 + 1];
+        const b = data[idx4 + 2];
+        if (isPureWhiteWall(r, g, b)) return false;
+        const dr = r - bgR;
+        const dg = g - bgG;
+        const db = b - bgB;
+        return (dr * dr + dg * dg + db * db) <= tolSq;
+      };
+
+      const trySeed = (x, y) => {
+        const pos = y * w + x;
+        if (visited[pos]) return;
+        const idx4 = pos * 4;
+        if (matchesBg(idx4)) {
+          visited[pos] = 1;
+          isBg[pos] = 1;
+          queue[tail++] = pos;
+        }
+      };
+
+      // 從四邊邊緣注入種子
+      for (let x = 0; x < w; x++) {
+        trySeed(x, 0);
+        trySeed(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        trySeed(0, y);
+        trySeed(w - 1, y);
+      }
+
+      // BFS Flood-Fill
+      while (head < tail) {
+        const pos = queue[head++];
+        const x = pos % w;
+        const y = (pos - x) / w;
+
+        const neighbors = [
+          x > 0 ? pos - 1 : -1,
+          x < w - 1 ? pos + 1 : -1,
+          y > 0 ? pos - w : -1,
+          y < h - 1 ? pos + w : -1
+        ];
+        for (let i = 0; i < 4; i++) {
+          const nPos = neighbors[i];
+          if (nPos >= 0 && !visited[nPos]) {
+            visited[nPos] = 1;
+            if (matchesBg(nPos * 4)) {
+              isBg[nPos] = 1;
+              queue[tail++] = nPos;
             }
-            return false;
-          };
+          }
+        }
+      }
 
-          const enqueue = (x, y) => {
+      // 清除背景像素
+      for (let p = 0; p < w * h; p++) {
+        if (isBg[p]) {
+          data[p * 4 + 3] = 0;
+        }
+      }
+
+      // 輕微邊緣羽化平滑（不侵蝕純白邊框內部）
+      if (feather > 0) {
+        const alphaCopy = new Uint8Array(w * h);
+        for (let p = 0; p < w * h; p++) alphaCopy[p] = data[p * 4 + 3];
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
             const p = y * w + x;
-            if (visited[p]) return;
-            visited[p] = 1;
-            if (isBgPixel(p * 4)) {
-              queue[tail++] = p;
-              removed[p] = 1;
-            }
-          };
-
-          // 從四條邊界推入種子點
-          for (let x = 0; x < w; x++) {
-            enqueue(x, 0);
-            enqueue(x, h - 1);
-          }
-          for (let y = 0; y < h; y++) {
-            enqueue(0, y);
-            enqueue(w - 1, y);
-          }
-
-          // BFS 擴散去背
-          while (head < tail) {
-            const p = queue[head++];
-            const x = p % w;
-            const y = (p - x) / w;
-            data[p * 4 + 3] = 0;
-
-            if (x > 0) enqueue(x - 1, y);
-            if (x < w - 1) enqueue(x + 1, y);
-            if (y > 0) enqueue(x, y - 1);
-            if (y < h - 1) enqueue(x, y + 1);
-          }
-
-          // 輕微邊緣羽化平滑（降低鋸齒）
-          const feather = opts.feather || 0;
-          if (feather > 0) {
-            const alphaCopy = new Uint8Array(w * h);
-            for (let i = 0; i < w * h; i++) alphaCopy[i] = data[i * 4 + 3];
-            for (let y = 1; y < h - 1; y++) {
-              for (let x = 1; x < w - 1; x++) {
-                const p = y * w + x;
-                if (alphaCopy[p] > 0) {
-                  let transparentNeighbors = 0;
-                  if (alphaCopy[p - 1] === 0) transparentNeighbors++;
-                  if (alphaCopy[p + 1] === 0) transparentNeighbors++;
-                  if (alphaCopy[p - w] === 0) transparentNeighbors++;
-                  if (alphaCopy[p + w] === 0) transparentNeighbors++;
-                  if (transparentNeighbors > 0) {
-                    const factor = Math.max(0.2, 1 - (transparentNeighbors * 0.14 * feather));
-                    data[p * 4 + 3] = Math.round(alphaCopy[p] * factor);
-                  }
-                }
+            if (alphaCopy[p] === 0) continue;
+            const touchingTransparent =
+              alphaCopy[p - 1] === 0 ||
+              alphaCopy[p + 1] === 0 ||
+              alphaCopy[p - w] === 0 ||
+              alphaCopy[p + w] === 0;
+            if (touchingTransparent) {
+              const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2];
+              if (!isPureWhiteWall(r, g, b)) {
+                const factor = feather === 1 ? 0.65 : feather === 2 ? 0.45 : 0.25;
+                data[p * 4 + 3] = Math.round(alphaCopy[p] * factor);
               }
             }
           }
-
-          ctx.putImageData(imgData, 0, 0);
         }
       }
 
-      // 自動裁切透明邊界
-      let resultCanvas = work;
-      if (opts.autoTrim) {
-        resultCanvas = trimTransparentCanvas(work);
-      }
-
-      // 一鍵補加白色外框
-      if (opts.strokeWidth && opts.strokeWidth > 0) {
-        resultCanvas = addWhiteOutline(resultCanvas, opts.strokeWidth);
-      }
-
-      return resultCanvas;
+      ctx.putImageData(imgData, 0, 0);
+      return out;
     }
 
-    /** 自動裁切透明邊界 */
-    function trimTransparentCanvas(canvas) {
-      const w = canvas.width, h = canvas.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    /** 自動裁切透明留白邊界 */
+    function trimTransparentBounds(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext('2d');
       const data = ctx.getImageData(0, 0, w, h).data;
-      let minX = w, minY = h, maxX = 0, maxY = 0;
-      let found = false;
 
+      let minX = w, minY = h, maxX = -1, maxY = -1;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          if (data[(y * w + x) * 4 + 3] > 15) {
+          if (data[(y * w + x) * 4 + 3] > 20) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
             if (y < minY) minY = y;
             if (y > maxY) maxY = y;
-            found = true;
           }
         }
       }
-      if (!found) return canvas;
 
-      const pad = 4;
-      minX = Math.max(0, minX - pad);
-      minY = Math.max(0, minY - pad);
-      maxX = Math.min(w - 1, maxX + pad);
-      maxY = Math.min(h - 1, maxY + pad);
-
-      const cw = Math.max(1, maxX - minX + 1);
-      const ch = Math.max(1, maxY - minY + 1);
+      if (maxX < minX || maxY < minY) return canvas;
+      const tw = maxX - minX + 1;
+      const th = maxY - minY + 1;
       const out = document.createElement('canvas');
-      out.width = cw;
-      out.height = ch;
-      out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
+      out.width = tw;
+      out.height = th;
+      out.getContext('2d').drawImage(canvas, minX, minY, tw, th, 0, 0, tw, th);
       return out;
     }
 
-    /** 透過多角度輪廓擴張補加純白貼紙外框 */
-    function addWhiteOutline(srcCanvas, radius) {
-      const pad = radius + 2;
-      const w = srcCanvas.width + pad * 2;
-      const h = srcCanvas.height + pad * 2;
+    /** 補加純白貼紙外框 */
+    function addWhiteStickerStroke(canvas, strokeWidth) {
+      if (!strokeWidth || strokeWidth <= 0) return canvas;
+      const pad = strokeWidth + 2;
+      const out = document.createElement('canvas');
+      out.width = canvas.width + pad * 2;
+      out.height = canvas.height + pad * 2;
+      const ctx = out.getContext('2d');
 
       // 建立純白剪影
-      const sil = document.createElement('canvas');
-      sil.width = srcCanvas.width;
-      sil.height = srcCanvas.height;
-      const sctx = sil.getContext('2d');
-      sctx.drawImage(srcCanvas, 0, 0);
-      sctx.globalCompositeOperation = 'source-in';
-      sctx.fillStyle = '#FFFFFF';
-      sctx.fillRect(0, 0, sil.width, sil.height);
+      const mask = document.createElement('canvas');
+      mask.width = canvas.width;
+      mask.height = canvas.height;
+      const mCtx = mask.getContext('2d');
+      mCtx.drawImage(canvas, 0, 0);
+      mCtx.globalCompositeOperation = 'source-in';
+      mCtx.fillStyle = '#FFFFFF';
+      mCtx.fillRect(0, 0, mask.width, mask.height);
 
-      const out = document.createElement('canvas');
-      out.width = w;
-      out.height = h;
-      const octx = out.getContext('2d');
-
-      const steps = 24;
+      const steps = 16;
       for (let i = 0; i < steps; i++) {
         const angle = (i / steps) * Math.PI * 2;
-        const dx = Math.cos(angle) * radius;
-        const dy = Math.sin(angle) * radius;
-        octx.drawImage(sil, pad + dx, pad + dy);
+        const dx = Math.cos(angle) * strokeWidth;
+        const dy = Math.sin(angle) * strokeWidth;
+        ctx.drawImage(mask, pad + dx, pad + dy);
       }
-      // 填補中間空隙
-      if (radius > 4) {
-        const halfR = radius * 0.5;
-        for (let i = 0; i < 12; i++) {
-          const angle = (i / 12) * Math.PI * 2;
-          octx.drawImage(sil, pad + Math.cos(angle) * halfR, pad + Math.sin(angle) * halfR);
-        }
-      }
-      octx.drawImage(srcCanvas, pad, pad);
+      ctx.drawImage(canvas, pad, pad);
       return out;
     }
 
-    /** 將圖片安全等比置中繪製到指定目標尺寸畫布 */
-    function fitCanvasToTarget(srcCanvas, targetW, targetH, marginRatio = 0.04) {
+    /** 置中縮放至指定合規畫布尺寸 */
+    function fitCanvasToSize(sourceCanvas, targetW, targetH, paddingRatio = 0.04) {
       const out = document.createElement('canvas');
       out.width = targetW;
       out.height = targetH;
@@ -1622,171 +1809,148 @@ ${currentPrompt}
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      const availW = targetW * (1 - marginRatio * 2);
-      const availH = targetH * (1 - marginRatio * 2);
-      const scale = Math.min(availW / srcCanvas.width, availH / srcCanvas.height);
-      const dw = srcCanvas.width * scale;
-      const dh = srcCanvas.height * scale;
-      const dx = (targetW - dw) / 2;
-      const dy = (targetH - dh) / 2;
+      const maxW = targetW * (1 - paddingRatio * 2);
+      const maxH = targetH * (1 - paddingRatio * 2);
+      const scale = Math.min(maxW / sourceCanvas.width, maxH / sourceCanvas.height);
+      const dw = Math.round(sourceCanvas.width * scale);
+      const dh = Math.round(sourceCanvas.height * scale);
+      const dx = Math.round((targetW - dw) / 2);
+      const dy = Math.round((targetH - dh) / 2);
 
-      ctx.drawImage(srcCanvas, dx, dy, dw, dh);
+      ctx.drawImage(sourceCanvas, dx, dy, dw, dh);
       return out;
     }
 
-    /** 將拼圖依照 cols x rows 與內縮邊距切成多個 Canvas */
-    function sliceGridImage(img, cols, rows, insetPct = 2) {
-      const cellW = img.width / cols;
-      const cellH = img.height / rows;
-      const insetX = cellW * (insetPct / 100);
-      const insetY = cellH * (insetPct / 100);
-      const canvases = [];
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const sx = c * cellW + insetX;
-          const sy = r * cellH + insetY;
-          const sw = Math.max(10, cellW - insetX * 2);
-          const sh = Math.max(10, cellH - insetY * 2);
-
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(sw);
-          canvas.height = Math.round(sh);
-          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          canvases.push(canvas);
-        }
-      }
-      return canvases;
+    function canvasToPngBlob(canvas) {
+      return new Promise(resolve => canvas.toBlob(blob => resolve(blob), 'image/png'));
     }
 
     // =========================================================================
-    // 5. 分頁二：大貼圖工坊（Big Stickers）邏輯
+    // 5. 分頁二：大貼圖工坊（Big Stickers）
     // =========================================================================
     function setBigUploadMode(mode) {
-      const btnGrid = document.getElementById('big-mode-grid');
-      const btnBatch = document.getElementById('big-mode-batch');
-      const areaGrid = document.getElementById('big-upload-grid-area');
-      const areaBatch = document.getElementById('big-upload-batch-area');
+      bigUploadMode = mode;
+      const gridBtn = document.getElementById('big-mode-grid');
+      const batchBtn = document.getElementById('big-mode-batch');
+      const gridArea = document.getElementById('big-upload-grid-area');
+      const batchArea = document.getElementById('big-upload-batch-area');
 
       if (mode === 'grid') {
-        btnGrid.className = 'py-2 rounded-lg bg-white text-navy shadow-sm transition';
-        btnBatch.className = 'py-2 rounded-lg text-slate-600 hover:text-navy transition';
-        areaGrid.classList.remove('hidden');
-        areaBatch.classList.add('hidden');
+        gridBtn.classList.add('bg-white', 'text-navy', 'shadow-sm');
+        gridBtn.classList.remove('text-slate-600');
+        batchBtn.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+        batchBtn.classList.add('text-slate-600');
+        gridArea.classList.remove('hidden');
+        batchArea.classList.add('hidden');
       } else {
-        btnBatch.className = 'py-2 rounded-lg bg-white text-navy shadow-sm transition';
-        btnGrid.className = 'py-2 rounded-lg text-slate-600 hover:text-navy transition';
-        areaBatch.classList.remove('hidden');
-        areaGrid.classList.add('hidden');
+        batchBtn.classList.add('bg-white', 'text-navy', 'shadow-sm');
+        batchBtn.classList.remove('text-slate-600');
+        gridBtn.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+        gridBtn.classList.add('text-slate-600');
+        batchArea.classList.remove('hidden');
+        gridArea.classList.add('hidden');
       }
     }
 
     function getBigTargetSize() {
       const preset = document.getElementById('big-size-preset').value;
-      if (preset === '396x660') return { w: 396, h: 660 };
       if (preset === '360x600') return { w: 360, h: 600 };
-      let w = parseInt(document.getElementById('big-custom-w').value, 10) || 396;
-      let h = parseInt(document.getElementById('big-custom-h').value, 10) || 660;
-      // 強制符合 LINE 大貼圖規範：寬 80~396、高 524~660 且皆為偶數
-      w = Math.max(80, Math.min(396, w));
-      h = Math.max(524, Math.min(660, h));
-      if (w % 2 !== 0) w -= 1;
-      if (h % 2 !== 0) h -= 1;
-      return { w, h };
+      if (preset === 'custom') {
+        let w = parseInt(document.getElementById('big-custom-w').value, 10) || 396;
+        let h = parseInt(document.getElementById('big-custom-h').value, 10) || 660;
+        w = Math.min(396, Math.max(80, w - (w % 2)));
+        h = Math.min(660, Math.max(524, h - (h % 2)));
+        return { w, h };
+      }
+      return { w: 396, h: 660 };
     }
 
     function onBigSizePresetChange() {
       const preset = document.getElementById('big-size-preset').value;
       const wrap = document.getElementById('big-custom-size-wrap');
-      if (preset === 'custom') wrap.classList.remove('hidden');
-      else wrap.classList.add('hidden');
+      if (preset === 'custom') {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
       reprocessAllBigStickers();
     }
 
     function validateBigCustomSize() {
-      const { w, h } = getBigTargetSize();
-      document.getElementById('big-custom-w').value = w;
-      document.getElementById('big-custom-h').value = h;
+      const wEl = document.getElementById('big-custom-w');
+      const hEl = document.getElementById('big-custom-h');
+      let w = parseInt(wEl.value, 10) || 396;
+      let h = parseInt(hEl.value, 10) || 660;
+      w = Math.min(396, Math.max(80, w - (w % 2)));
+      h = Math.min(660, Math.max(524, h - (h % 2)));
+      wEl.value = w;
+      hEl.value = h;
       reprocessAllBigStickers();
-    }
-
-    function getBigProcessOptions() {
-      return {
-        enableBgRemoval: document.getElementById('big-bg-enable').checked,
-        tolerance: parseInt(document.getElementById('big-bg-tol').value, 10),
-        feather: parseInt(document.getElementById('big-bg-feather').value, 10),
-        strokeWidth: parseInt(document.getElementById('big-stroke-width').value, 10),
-        autoTrim: document.getElementById('big-auto-trim').checked
-      };
     }
 
     async function handleBigGridUpload(file) {
       if (!file) return;
       try {
         bigGridSourceImg = await loadImageFromFile(file);
-        document.getElementById('big-grid-preview-wrap').classList.remove('hidden');
-        reSliceBigGrid();
-        showToast('已自動切分 8 張大貼圖並套用智慧去背！', 'success');
+        await reSliceBigGrid();
+        showToast('已完成 8 格拼圖自動切圖與智慧去背！', 'success');
       } catch (err) {
-        showToast('讀取圖片失敗，請確認檔案格式', 'error');
+        showToast('圖片解析失敗：' + err.message, 'error');
       }
     }
 
-    function drawBigGridPreview(img, cols, rows, insetPct) {
-      const canvas = document.getElementById('big-grid-preview-canvas');
-      const maxW = 400;
+    function drawGridPreview(img, layout, insetPct) {
+      const wrap = document.getElementById('big-grid-preview-wrap');
+      const cvs = document.getElementById('big-grid-preview-canvas');
+      if (!wrap || !cvs || !img) return;
+      wrap.classList.remove('hidden');
+
+      const maxW = 480;
       const scale = Math.min(1, maxW / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      cvs.width = Math.round(img.width * scale);
+      cvs.height = Math.round(img.height * scale);
+      const ctx = cvs.getContext('2d');
+      ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-      const cellW = canvas.width / cols;
-      const cellH = canvas.height / rows;
-      const insetX = cellW * (insetPct / 100);
-      const insetY = cellH * (insetPct / 100);
+      const cols = layout === '2x4' ? 2 : 4;
+      const rows = layout === '2x4' ? 4 : 2;
+      const cw = cvs.width / cols;
+      const ch = cvs.height / rows;
+      const px = cw * (insetPct / 100);
+      const py = ch * (insetPct / 100);
 
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          ctx.strokeRect(
-            c * cellW + insetX,
-            r * cellH + insetY,
-            cellW - insetX * 2,
-            cellH - insetY * 2
-          );
+          ctx.strokeRect(c * cw + px, r * ch + py, cw - px * 2, ch - py * 2);
         }
       }
     }
 
-    function reSliceBigGrid() {
+    async function reSliceBigGrid() {
       if (!bigGridSourceImg) return;
-      const layoutVal = document.getElementById('big-grid-layout').value;
-      const [cols, rows] = layoutVal === '4x2' ? [4, 2] : [2, 4];
+      const layout = document.getElementById('big-grid-layout').value;
       const insetPct = parseFloat(document.getElementById('big-grid-inset').value) || 0;
+      drawGridPreview(bigGridSourceImg, layout, insetPct);
 
-      drawBigGridPreview(bigGridSourceImg, cols, rows, insetPct);
-      const sliced = sliceGridImage(bigGridSourceImg, cols, rows, insetPct);
-      bigStickers = sliced.map((rawCanvas, idx) => ({
+      const slices = sliceGridImage(bigGridSourceImg, layout, insetPct);
+      bigStickers = slices.map((rawCanvas, idx) => ({
         id: Date.now() + idx,
         rawCanvas,
-        cleanCanvas: null,
         processedCanvas: null,
-        dataUrl: '',
-        byteSize: 0
+        blob: null,
+        sizeBytes: 0
       }));
       bigMainIndex = 0;
-      reprocessAllBigStickers();
+      await reprocessAllBigStickers();
     }
 
     async function handleBigBatchUpload(files) {
       if (!files || files.length === 0) return;
-      let added = 0;
-      for (const file of files) {
-        if (!file.type.startsWith('image/')) continue;
-        try {
+      try {
+        for (const file of Array.from(files)) {
           const img = await loadImageFromFile(file);
           const rawCanvas = document.createElement('canvas');
           rawCanvas.width = img.width;
@@ -1795,55 +1959,116 @@ ${currentPrompt}
           bigStickers.push({
             id: Date.now() + Math.random(),
             rawCanvas,
-            cleanCanvas: null,
             processedCanvas: null,
-            dataUrl: '',
-            byteSize: 0
+            blob: null,
+            sizeBytes: 0
           });
-          added++;
-        } catch (e) { /* skip invalid */ }
-      }
-      if (added > 0) {
-        reprocessAllBigStickers();
-        showToast(`已成功匯入 ${added} 張圖片！`, 'success');
+        }
+        await reprocessAllBigStickers();
+        showToast(`已成功匯入 ${files.length} 張圖片！`, 'success');
+      } catch (err) {
+        showToast('批次上傳發生錯誤：' + err.message, 'error');
       }
     }
 
     function clearBigStickers() {
       bigStickers = [];
       bigGridSourceImg = null;
-      document.getElementById('big-grid-preview-wrap').classList.add('hidden');
+      bigMainIndex = 0;
+      document.getElementById('big-grid-preview-wrap')?.classList.add('hidden');
       renderBigStickersGrid();
-      updateBigMainTabPreviews();
+      updateBigMainAndTabPreviews();
+      showToast('已清空大貼圖工作區', 'info');
     }
 
-    function reprocessAllBigStickers() {
-      const opts = getBigProcessOptions();
+    async function reprocessAllBigStickers() {
+      if (bigStickers.length === 0) {
+        renderBigStickersGrid();
+        updateBigMainAndTabPreviews();
+        return;
+      }
+
+      const bgEnable = document.getElementById('big-bg-enable').checked;
+      const tol = parseInt(document.getElementById('big-bg-tol').value, 10) || 18;
+      const protectWhite = document.getElementById('big-protect-white').checked;
+      const feather = parseInt(document.getElementById('big-bg-feather').value, 10) || 0;
+      const strokeW = parseInt(document.getElementById('big-stroke-width').value, 10) || 0;
+      const autoTrim = document.getElementById('big-auto-trim').checked;
       const { w, h } = getBigTargetSize();
 
-      bigStickers.forEach(item => {
-        const clean = processStickerCanvas(item.rawCanvas, opts);
-        const fitted = fitCanvasToTarget(clean, w, h, 0.03);
-        const dataUrl = fitted.toDataURL('image/png');
-        item.cleanCanvas = clean;
+      for (const item of bigStickers) {
+        let work = item.rawCanvas;
+        if (bgEnable) {
+          work = removeBackgroundFloodFill(work, tol, feather, protectWhite);
+        }
+        if (autoTrim) {
+          work = trimTransparentBounds(work);
+        }
+        if (strokeW > 0) {
+          work = addWhiteStickerStroke(work, strokeW);
+        }
+        const fitted = fitCanvasToSize(work, w, h, 0.03);
+        const blob = await canvasToPngBlob(fitted);
         item.processedCanvas = fitted;
-        item.dataUrl = dataUrl;
-        item.byteSize = dataUrlByteSize(dataUrl);
-      });
+        item.blob = blob;
+        item.sizeBytes = blob ? blob.size : 0;
+      }
 
       if (bigMainIndex >= bigStickers.length) bigMainIndex = 0;
       renderBigStickersGrid();
-      updateBigMainTabPreviews();
+      updateBigMainAndTabPreviews();
+    }
+
+    function updateBigMainAndTabPreviews() {
+      const mainCvs = document.getElementById('big-main-canvas');
+      const tabCvs = document.getElementById('big-tab-canvas');
+      if (!mainCvs || !tabCvs) return;
+
+      const mCtx = mainCvs.getContext('2d');
+      const tCtx = tabCvs.getContext('2d');
+      mCtx.clearRect(0, 0, mainCvs.width, mainCvs.height);
+      tCtx.clearRect(0, 0, tabCvs.width, tabCvs.height);
+
+      const target = bigStickers[bigMainIndex];
+      if (!target || !target.processedCanvas) return;
+
+      const fittedMain = fitCanvasToSize(target.processedCanvas, 240, 240, 0.05);
+      const fittedTab = fitCanvasToSize(target.processedCanvas, 96, 74, 0.05);
+      mCtx.drawImage(fittedMain, 0, 0);
+      tCtx.drawImage(fittedTab, 0, 0);
+    }
+
+    function setBigMainIndex(idx) {
+      bigMainIndex = idx;
+      renderBigStickersGrid();
+      updateBigMainAndTabPreviews();
+      showToast(`已將第 ${String(idx + 1).padStart(2, '0')} 張設為 main.png 與 tab.png 主圖`, 'success');
+    }
+
+    function downloadSingleBigSticker(idx) {
+      const item = bigStickers[idx];
+      if (!item || !item.blob) return;
+      const numStr = String(idx + 1).padStart(2, '0');
+      triggerDownload(item.blob, `LINE_Big_${numStr}.png`);
+      showToast(`已下載單張大貼圖 LINE_Big_${numStr}.png`, 'success');
+    }
+
+    function removeBigSticker(idx) {
+      bigStickers.splice(idx, 1);
+      if (bigMainIndex >= bigStickers.length) bigMainIndex = Math.max(0, bigStickers.length - 1);
+      renderBigStickersGrid();
+      updateBigMainAndTabPreviews();
     }
 
     function renderBigStickersGrid() {
-      const empty = document.getElementById('big-empty-state');
       const grid = document.getElementById('big-stickers-grid');
+      const empty = document.getElementById('big-empty-state');
       const info = document.getElementById('big-count-info');
+      if (!grid || !empty || !info) return;
 
       if (bigStickers.length === 0) {
-        empty.classList.remove('hidden');
         grid.classList.add('hidden');
+        empty.classList.remove('hidden');
         info.textContent = '尚未匯入圖片，請於左側上傳 4×2 拼圖或批次選取圖片';
         return;
       }
@@ -1853,353 +2078,390 @@ ${currentPrompt}
       const { w, h } = getBigTargetSize();
       const validCounts = [8, 16, 24, 32, 40];
       const countOk = validCounts.includes(bigStickers.length);
-      info.innerHTML = `目前共 <strong class="text-navy">${bigStickers.length}</strong> 張｜尺寸 <strong class="text-navy">${w}×${h} px</strong>（偶數合規）${countOk ? '｜<span class="text-line-dark font-bold">張數符合上架規範</span>' : '｜<span class="text-amber-600 font-bold">建議湊滿 8/16/24/32/40 張</span>'}`;
+      info.innerHTML = `目前共 <strong>${bigStickers.length}</strong> 張（輸出尺寸 ${w}×${h} px）` +
+        (countOk ? ' <span class="text-emerald-600 font-bold">✓ 符合 LINE 上架張數</span>' : ' <span class="text-amber-600 font-bold">（LINE 規定 8/16/24/32/40 張）</span>');
 
       grid.innerHTML = '';
       bigStickers.forEach((item, idx) => {
         const isMain = idx === bigMainIndex;
-        const sizeOk = item.byteSize <= 1024 * 1024;
+        const sizeOk = item.sizeBytes <= 1024 * 1024;
         const numStr = String(idx + 1).padStart(2, '0');
 
         const card = document.createElement('div');
-        card.className = `rounded-xl border ${isMain ? 'border-line ring-2 ring-line/30' : 'border-slate-200'} bg-white overflow-hidden flex flex-col shadow-sm transition hover:shadow-md`;
+        card.className = `rounded-2xl border p-2.5 flex flex-col gap-2 transition ${isMain ? 'border-line bg-line-light/25 ring-2 ring-line/30' : 'border-slate-200 bg-white hover:border-slate-300'}`;
         card.innerHTML = `
-          <div class="relative checkerboard aspect-[3/5] flex items-center justify-center p-2">
-            <img src="${item.dataUrl}" alt="${numStr}.png" class="max-w-full max-h-full object-contain" />
-            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[10px] font-bold">${numStr}.png</span>
-            <button
-              onclick="removeBigSticker(${idx})"
-              title="刪除此張"
-              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 hover:bg-rose-500 hover:text-white text-slate-500 flex items-center justify-center shadow text-xs transition"
-            >×</button>
+          <div class="relative rounded-xl overflow-hidden checkerboard aspect-[3/5] flex items-center justify-center border border-slate-100">
+            <img src="${item.processedCanvas ? item.processedCanvas.toDataURL('image/png') : ''}" alt="貼圖 ${numStr}" class="max-w-full max-h-full object-contain" />
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-navy/80 text-white text-[10px] font-bold">${numStr}.png</span>
+            ${isMain ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-line text-white text-[10px] font-bold">主圖</span>' : ''}
+            <button onclick="removeBigSticker(${idx})" title="移除此張" class="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 hover:bg-rose-500 hover:text-white text-slate-500 flex items-center justify-center shadow text-xs transition">×</button>
           </div>
-          <div class="p-2.5 bg-white border-t border-slate-100 space-y-1.5 text-[11px]">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-700">${w}×${h}</span>
-              <span class="px-1.5 py-0.5 rounded ${sizeOk ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'} font-bold">
-                ${formatBytes(item.byteSize)}
-              </span>
-            </div>
-            <div class="flex items-center justify-between pt-0.5">
-              <span class="text-[10px] text-emerald-600 font-semibold">✓ 偶數 / 去背</span>
-              <button
-                onclick="setBigMainIndex(${idx})"
-                class="text-[10px] font-bold px-2 py-0.5 rounded-full transition ${isMain ? 'bg-line text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
-              >
-                ${isMain ? '★ 主圖' : '設為主圖'}
-              </button>
-            </div>
+          <div class="flex items-center justify-between text-[11px] px-0.5">
+            <span class="text-slate-500 font-medium">${w}×${h}</span>
+            <span class="${sizeOk ? 'text-emerald-600' : 'text-rose-600'} font-bold">${formatKB(item.sizeBytes)} ${sizeOk ? '✓' : '超標'}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button
+              onclick="downloadSingleBigSticker(${idx})"
+              class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 transition"
+            >
+              <i data-lucide="download" class="w-3 h-3"></i>
+              下載單張
+            </button>
+            <button
+              onclick="setBigMainIndex(${idx})"
+              class="py-1.5 px-2 rounded-lg ${isMain ? 'bg-line text-white' : 'bg-line-light text-line-dark hover:bg-line/20'} text-[11px] font-bold flex items-center justify-center gap-1 transition"
+            >
+              <i data-lucide="star" class="w-3 h-3"></i>
+              ${isMain ? '已為主圖' : '設為主圖'}
+            </button>
           </div>
         `;
         grid.appendChild(card);
       });
-    }
 
-    function setBigMainIndex(idx) {
-      bigMainIndex = idx;
-      renderBigStickersGrid();
-      updateBigMainTabPreviews();
-    }
-
-    function removeBigSticker(idx) {
-      bigStickers.splice(idx, 1);
-      if (bigMainIndex >= bigStickers.length) bigMainIndex = 0;
-      renderBigStickersGrid();
-      updateBigMainTabPreviews();
-    }
-
-    function updateBigMainTabPreviews() {
-      const mainCanvas = document.getElementById('big-main-canvas');
-      const tabCanvas = document.getElementById('big-tab-canvas');
-      const mctx = mainCanvas.getContext('2d');
-      const tctx = tabCanvas.getContext('2d');
-      mctx.clearRect(0, 0, 240, 240);
-      tctx.clearRect(0, 0, 96, 74);
-
-      if (bigStickers.length === 0) return;
-      const src = bigStickers[bigMainIndex]?.cleanCanvas || bigStickers[0].cleanCanvas;
-      if (!src) return;
-
-      const fittedMain = fitCanvasToTarget(src, 240, 240, 0.06);
-      const fittedTab = fitCanvasToTarget(src, 96, 74, 0.08);
-      mctx.drawImage(fittedMain, 0, 0);
-      tctx.drawImage(fittedTab, 0, 0);
+      if (window.lucide) lucide.createIcons({ root: grid });
     }
 
     async function exportBigStickersZip() {
       if (bigStickers.length === 0) {
-        showToast('請先上傳或載入範例圖片，再進行打包！', 'warning');
+        showToast('請先匯入圖片或載入教學範例再下載 ZIP！', 'warning');
         return;
       }
       try {
         const zip = new JSZip();
-        const { w, h } = getBigTargetSize();
+        const mainCvs = document.getElementById('big-main-canvas');
+        const tabCvs = document.getElementById('big-tab-canvas');
+        const mainBlob = await canvasToPngBlob(mainCvs);
+        const tabBlob = await canvasToPngBlob(tabCvs);
 
-        // 寫入 01.png ~ XX.png
-        for (let i = 0; i < bigStickers.length; i++) {
-          const numStr = String(i + 1).padStart(2, '0');
-          const base64 = bigStickers[i].dataUrl.split(',')[1];
-          zip.file(`${numStr}.png`, base64, { base64: true });
-        }
+        zip.file('main.png', mainBlob);
+        zip.file('tab.png', tabBlob);
 
-        // 寫入 main.png & tab.png
-        const mainBase64 = document.getElementById('big-main-canvas').toDataURL('image/png').split(',')[1];
-        const tabBase64 = document.getElementById('big-tab-canvas').toDataURL('image/png').split(',')[1];
-        zip.file('main.png', mainBase64, { base64: true });
-        zip.file('tab.png', tabBase64, { base64: true });
+        bigStickers.forEach((item, idx) => {
+          const numStr = String(idx + 1).padStart(2, '0');
+          if (item.blob) zip.file(`${numStr}.png`, item.blob);
+        });
 
-        zip.file('LINE大貼圖上架說明.txt',
-`LINE 大貼圖（Big Stickers）上架包 - TonyStudio 產出
---------------------------------------------------
-貼圖數量：${bigStickers.length} 張 (01.png ~ ${String(bigStickers.length).padStart(2, '0')}.png)
-輸出尺寸：${w} x ${h} px (符合 LINE 官方偶數與大貼圖規格)
-包含檔案：main.png (240x240)、tab.png (96x74)
-上架路徑：LINE Creators Market -> 新增貼圖 -> 選擇「大貼圖」-> 上傳 ZIP 檔
-`);
-
-        const blob = await zip.generateAsync({ type: 'blob' });
-        triggerBlobDownload(blob, 'LINE_Big_Stickers_Pack.zip');
-        showToast('🎉 LINE_Big_Stickers_Pack.zip 打包完成並開始下載！', 'success');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, 'LINE_Big_Stickers_Pack.zip');
+        showToast('已成功匯出 LINE_Big_Stickers_Pack.zip 上架包！', 'success');
       } catch (err) {
-        console.error(err);
-        showToast('打包 ZIP 時發生錯誤，請稍後再試', 'error');
+        showToast('打包 ZIP 失敗：' + err.message, 'error');
       }
     }
 
     // =========================================================================
-    // 6. 分頁三：全螢幕貼圖工坊（Pop-up Stickers APNG）邏輯
+    // 6. 分頁三：全螢幕貼圖工坊（Pop-up Stickers APNG + 10 種動態特效）
     // =========================================================================
-
-    /** 從大貼圖工坊一鍵匯入去背素材 */
     function transferBigToPopup() {
       if (bigStickers.length === 0) {
-        showToast('大貼圖工坊目前沒有素材，請先上傳圖片或點擊「載入教學範例」', 'warning');
+        showToast('大貼圖工坊目前沒有素材，請先在大貼圖工坊匯入圖片！', 'warning');
         return;
       }
-      popupStickers = bigStickers.map((item, idx) => {
-        const clean = item.cleanCanvas || item.rawCanvas;
-        const thumb = fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png');
-        return {
-          id: Date.now() + idx,
-          cleanCanvas: clean,
-          thumbUrl: thumb,
-          effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
-          apngSize: null,
-          cnumUsed: null
-        };
-      });
+      popupStickers = bigStickers.map((item, idx) => ({
+        id: Date.now() + idx,
+        rawCanvas: item.processedCanvas || item.rawCanvas,
+        effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
+        apngBytes: null,
+        apngBlob: null
+      }));
       popupMainIndex = Math.min(bigMainIndex, popupStickers.length - 1);
       popupSelectedIndex = 0;
       switchTab('popup');
       renderPopupStickersGrid();
       startPopupLivePreview();
-      showToast(`已成功匯入 ${popupStickers.length} 張去背素材並自動配對動態特效！`, 'success');
+      showToast(`已從大貼圖工坊匯入 ${popupStickers.length} 張去背素材！`, 'success');
     }
 
     async function handlePopupGridUpload(file) {
       if (!file) return;
       try {
         const img = await loadImageFromFile(file);
-        const sliced = sliceGridImage(img, 4, 2, 2);
         const autoBg = document.getElementById('popup-auto-bg').checked;
-        popupStickers = sliced.map((raw, idx) => {
-          const clean = processStickerCanvas(raw, {
-            enableBgRemoval: autoBg,
-            tolerance: 32,
-            feather: 1,
-            autoTrim: true,
-            strokeWidth: 0
-          });
+        const slices = sliceGridImage(img, '4x2', 2);
+        popupStickers = slices.map((cvs, idx) => {
+          let work = cvs;
+          if (autoBg) {
+            work = removeBackgroundFloodFill(work, 18, 1, true);
+            work = trimTransparentBounds(work);
+          }
           return {
             id: Date.now() + idx,
-            cleanCanvas: clean,
-            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
+            rawCanvas: work,
             effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
-            apngSize: null,
-            cnumUsed: null
+            apngBytes: null,
+            apngBlob: null
           };
         });
         popupMainIndex = 0;
         popupSelectedIndex = 0;
         renderPopupStickersGrid();
         startPopupLivePreview();
-        showToast('已切分 4×2 拼圖並套用全螢幕動態特效！', 'success');
-      } catch (e) {
-        showToast('讀取拼圖失敗，請確認圖片格式', 'error');
+        showToast('已切圖並匯入 8 張全螢幕貼圖素材！', 'success');
+      } catch (err) {
+        showToast('上傳解析失敗：' + err.message, 'error');
       }
     }
 
     async function handlePopupBatchUpload(files) {
       if (!files || files.length === 0) return;
-      const autoBg = document.getElementById('popup-auto-bg').checked;
-      let added = 0;
-      for (const file of files) {
-        if (!file.type.startsWith('image/')) continue;
-        try {
+      try {
+        const autoBg = document.getElementById('popup-auto-bg').checked;
+        for (const file of Array.from(files)) {
           const img = await loadImageFromFile(file);
-          const raw = document.createElement('canvas');
-          raw.width = img.width;
-          raw.height = img.height;
-          raw.getContext('2d').drawImage(img, 0, 0);
-          const clean = processStickerCanvas(raw, {
-            enableBgRemoval: autoBg,
-            tolerance: 32,
-            feather: 1,
-            autoTrim: true,
-            strokeWidth: 0
-          });
-          const idx = popupStickers.length;
+          let cvs = document.createElement('canvas');
+          cvs.width = img.width;
+          cvs.height = img.height;
+          cvs.getContext('2d').drawImage(img, 0, 0);
+          if (autoBg) {
+            cvs = removeBackgroundFloodFill(cvs, 18, 1, true);
+            cvs = trimTransparentBounds(cvs);
+          }
           popupStickers.push({
             id: Date.now() + Math.random(),
-            cleanCanvas: clean,
-            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
-            effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
-            apngSize: null,
-            cnumUsed: null
+            rawCanvas: cvs,
+            effectId: POPUP_EFFECTS[popupStickers.length % POPUP_EFFECTS.length].id,
+            apngBytes: null,
+            apngBlob: null
           });
-          added++;
-        } catch (e) { /* skip */ }
-      }
-      if (added > 0) {
+        }
         renderPopupStickersGrid();
         startPopupLivePreview();
-        showToast(`已新增 ${added} 張全螢幕貼圖素材！`, 'success');
+        showToast(`已匯入 ${files.length} 張全螢幕素材！`, 'success');
+      } catch (err) {
+        showToast('上傳失敗：' + err.message, 'error');
       }
     }
 
     function clearPopupStickers() {
       popupStickers = [];
+      popupMainIndex = 0;
       popupSelectedIndex = 0;
       stopPopupLivePreview();
-      const ctx = document.getElementById('popup-live-canvas').getContext('2d');
-      ctx.clearRect(0, 0, 480, 480);
-      document.getElementById('preview-effect-label').textContent = '未選取';
+      const cvs = document.getElementById('popup-live-canvas');
+      if (cvs) cvs.getContext('2d').clearRect(0, 0, cvs.width, cvs.height);
+      const lbl = document.getElementById('preview-effect-label');
+      if (lbl) lbl.textContent = '未選取';
       renderPopupStickersGrid();
+      showToast('已清空全螢幕貼圖工作區', 'info');
     }
 
-    /** 強制執行 LINE 全螢幕「單次時長 × 重複次數 ≤ 3 秒」防呆規則 */
-    function enforcePopupDurationRule() {
-      const dur = parseInt(document.getElementById('popup-duration').value, 10);
-      const loopsSel = document.getElementById('popup-loops');
-      const maxLoops = Math.floor(3 / dur); // dur=1 => 3, dur=2 => 1, dur=3 => 1
-
-      Array.from(loopsSel.options).forEach(opt => {
-        const val = parseInt(opt.value, 10);
-        opt.disabled = val > maxLoops;
-      });
-      if (parseInt(loopsSel.value, 10) > maxLoops) {
-        loopsSel.value = String(maxLoops);
+    function autoAssignPopupEffects() {
+      if (popupStickers.length === 0) {
+        showToast('請先匯入素材或載入教學範例！', 'warning');
+        return;
       }
-      onPopupConfigChange();
+      popupStickers.forEach((item, idx) => {
+        item.effectId = POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id;
+        item.apngBytes = null;
+      });
+      renderPopupStickersGrid();
+      replayPopupPreview();
+      showToast('已為每張貼圖自動配對不重複的滿版特效！', 'success');
     }
 
     function getPopupConfig() {
       const sizeStr = document.getElementById('popup-size').value;
-      const [w, h] = sizeStr === '326x480' ? [326, 480] : [480, 480];
-      const frames = parseInt(document.getElementById('popup-frames').value, 10);
-      const duration = parseInt(document.getElementById('popup-duration').value, 10);
-      const loops = parseInt(document.getElementById('popup-loops').value, 10);
+      const [w, h] = sizeStr.split('x').map(Number);
+      const frames = parseInt(document.getElementById('popup-frames').value, 10) || 12;
+      const duration = parseInt(document.getElementById('popup-duration').value, 10) || 2;
+      const loops = parseInt(document.getElementById('popup-loops').value, 10) || 1;
       return { w, h, frames, duration, loops };
+    }
+
+    function enforcePopupDurationRule() {
+      const durEl = document.getElementById('popup-duration');
+      const loopsEl = document.getElementById('popup-loops');
+      const dur = parseInt(durEl.value, 10) || 2;
+      const maxLoops = Math.floor(3 / dur);
+
+      Array.from(loopsEl.options).forEach(opt => {
+        const val = parseInt(opt.value, 10);
+        opt.disabled = val > maxLoops;
+      });
+      if (parseInt(loopsEl.value, 10) > maxLoops) {
+        loopsEl.value = String(maxLoops);
+      }
+      onPopupConfigChange();
     }
 
     function onPopupConfigChange() {
       const { w, h, frames, duration, loops } = getPopupConfig();
       const totalSec = duration * loops;
       const badge = document.getElementById('popup-rule-badge');
-      badge.innerHTML = `
-        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
-        <span>合規鎖定：${w}×${h} px｜${frames} 幀｜${duration}秒 × ${loops}次 ＝ <strong>${totalSec} 秒</strong>（≤ 3秒上限）</span>
-      `;
-      lucide.createIcons();
-
+      if (badge) {
+        badge.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span>合規檢查通過：${w}×${h}｜${frames} 幀｜總時長 ${totalSec} 秒（≤ 3 秒上限）</span>`;
+        if (window.lucide) lucide.createIcons({ root: badge });
+      }
       const liveCanvas = document.getElementById('popup-live-canvas');
-      liveCanvas.width = w;
-      liveCanvas.height = h;
-
-      if (popupStickers.length > 0) {
-        startPopupLivePreview();
+      if (liveCanvas) {
+        liveCanvas.width = w;
+        liveCanvas.height = h;
       }
+      if (popupStickers.length > 0) startPopupLivePreview();
     }
 
-    function autoAssignPopupEffects() {
-      if (popupStickers.length === 0) {
-        showToast('請先匯入素材再配對特效', 'warning');
-        return;
-      }
-      // 隨機洗牌後依序指派，確保每張特效活潑不重複
-      const shuffled = [...POPUP_EFFECTS].sort(() => Math.random() - 0.5);
-      popupStickers.forEach((item, idx) => {
-        item.effectId = shuffled[idx % shuffled.length].id;
-        item.apngSize = null;
-      });
-      renderPopupStickersGrid();
-      startPopupLivePreview();
-      showToast('✨ 已為所有貼圖自動配對多元滿版動態特效！', 'success');
-    }
+    /** 繪製單一畫格（t: 0 ~ 1） */
+    function renderPopupEffectFrame(ctx, imgCanvas, w, h, effectId, t) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
 
-    function renderPopupStickersGrid() {
-      const empty = document.getElementById('popup-empty-state');
-      const grid = document.getElementById('popup-stickers-grid');
-      const info = document.getElementById('popup-count-info');
+      const cx = w / 2;
+      const cy = h / 2;
+      const baseScale = Math.min((w * 0.72) / imgCanvas.width, (h * 0.72) / imgCanvas.height);
 
-      if (popupStickers.length === 0) {
-        empty.classList.remove('hidden');
-        grid.classList.add('hidden');
-        info.textContent = '尚未匯入素材，可從左側一鍵匯入大貼圖素材或直接上傳圖片';
-        return;
-      }
+      let tx = cx, ty = cy, sx = baseScale, sy = baseScale, rot = 0, alpha = 1;
 
-      empty.classList.add('hidden');
-      grid.classList.remove('hidden');
-      const validCounts = [8, 16, 24];
-      const countOk = validCounts.includes(popupStickers.length);
-      info.innerHTML = `目前共 <strong class="text-navy">${popupStickers.length}</strong> 張｜${countOk ? '<span class="text-line-dark font-bold">張數符合全螢幕規範 (8/16/24)</span>' : '<span class="text-amber-600 font-bold">LINE 全螢幕規範為 8 / 16 / 24 張</span>'}`;
-
-      grid.innerHTML = '';
-      popupStickers.forEach((item, idx) => {
-        const isSelected = idx === popupSelectedIndex;
-        const isMain = idx === popupMainIndex;
-        const numStr = String(idx + 1).padStart(2, '0');
-
-        const optionsHtml = POPUP_EFFECTS.map(eff =>
-          `<option value="${eff.id}" ${eff.id === item.effectId ? 'selected' : ''}>${eff.name}</option>`
-        ).join('');
-
-        let sizeBadge = '<span class="text-slate-400">待編碼 APNG</span>';
-        if (item.apngSize !== null) {
-          const ok = item.apngSize <= 1024 * 1024;
-          const compTag = item.cnumUsed ? ` (${item.cnumUsed}色壓縮)` : '';
-          sizeBadge = `<span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${formatBytes(item.apngSize)}${compTag}</span>`;
+      // 背景裝飾特效層
+      if (effectId === 'comic-zoom') {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const rays = 24;
+        for (let i = 0; i < rays; i++) {
+          const ang = (i / rays) * Math.PI * 2 + t * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (w * 0.25), Math.sin(ang) * (h * 0.25));
+          ctx.lineTo(Math.cos(ang - 0.04) * w, Math.sin(ang - 0.04) * h);
+          ctx.lineTo(Math.cos(ang + 0.04) * w, Math.sin(ang + 0.04) * h);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,215,0,0.28)' : 'rgba(255,255,255,0.25)';
+          ctx.fill();
         }
+        ctx.restore();
+        const zoom = 0.7 + Math.sin(Math.min(1, t * 2) * Math.PI * 0.5) * 0.45;
+        sx *= zoom; sy *= zoom;
+      } else if (effectId === 'rainbow-pulse') {
+        const colors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93'];
+        colors.forEach((c, idx) => {
+          const p = (t + idx * 0.2) % 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, p * Math.max(w, h) * 0.52, 0, Math.PI * 2);
+          ctx.strokeStyle = c;
+          ctx.globalAlpha = (1 - p) * 0.65;
+          ctx.lineWidth = 10;
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        const pulse = 1 + Math.sin(t * Math.PI * 4) * 0.08;
+        sx *= pulse; sy *= pulse;
+      } else if (effectId === 'zoom-burst') {
+        const ease = t < 0.35 ? (t / 0.35) : 1;
+        const scaleMult = 0.25 + ease * 0.9 + Math.sin(t * Math.PI * 6) * 0.04;
+        sx *= scaleMult; sy *= scaleMult;
+        // 光芒環
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(w, h) * 0.44 * ease, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.7)';
+        ctx.lineWidth = 8 * (1 - t * 0.6);
+        ctx.stroke();
+      } else if (effectId === 'bounce-pop') {
+        const bounce = Math.abs(Math.sin(t * Math.PI * 3));
+        ty = cy + (0.5 - bounce) * (h * 0.16);
+        const squash = bounce < 0.15 ? 1.12 : 1.0;
+        sx *= squash;
+        sy *= (2 - squash);
+      } else if (effectId === 'shake-impact') {
+        tx = cx + Math.sin(t * Math.PI * 10) * (w * 0.055);
+        rot = Math.sin(t * Math.PI * 10) * 0.12;
+        sx *= 1.08; sy *= 1.08;
+      } else if (effectId === 'slide-swoosh') {
+        const p = Math.min(1, t * 2.4);
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        tx = -w * 0.3 + (cx + w * 0.3) * easeOut;
+        rot = (1 - easeOut) * -0.25;
+      } else if (effectId === 'float-sparkle') {
+        ty = cy + Math.sin(t * Math.PI * 2) * (h * 0.06);
+        rot = Math.sin(t * Math.PI * 2) * 0.05;
+      } else if (effectId === 'spin-stars' || effectId === 'heart-shower' || effectId === 'confetti-blast') {
+        const bob = 1 + Math.sin(t * Math.PI * 4) * 0.06;
+        sx *= bob; sy *= bob;
+        rot = Math.sin(t * Math.PI * 2) * 0.07;
+      }
 
-        const card = document.createElement('div');
-        card.className = `rounded-xl border ${isSelected ? 'border-line ring-2 ring-line/30' : 'border-slate-200'} bg-white overflow-hidden shadow-sm transition cursor-pointer flex flex-col`;
-        card.onclick = () => selectPopupSticker(idx);
-        card.innerHTML = `
-          <div class="relative checkerboard h-36 flex items-center justify-center p-2">
-            <img src="${item.thumbUrl}" alt="${numStr}" class="max-h-full max-w-full object-contain" />
-            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[10px] font-bold">popup/${numStr}.png</span>
-            ${isSelected ? '<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-line text-white text-[10px] font-bold">▶ 預覽中</span>' : ''}
-            <button
-              onclick="event.stopPropagation(); setPopupMainIndex(${idx})"
-              class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold transition ${isMain ? 'bg-amber-400 text-navy' : 'bg-white/90 text-slate-600 hover:bg-slate-200'}"
-            >${isMain ? '★ 主圖' : '設主圖'}</button>
-          </div>
-          <div class="p-3 space-y-2 bg-white border-t border-slate-100" onclick="event.stopPropagation()">
-            <select
-              onchange="changePopupEffect(${idx}, this.value)"
-              class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-line"
-            >
-              ${optionsHtml}
-            </select>
-            <div class="flex items-center justify-between text-[11px]">
-              ${sizeBadge}
-              <button onclick="removePopupSticker(${idx})" class="text-slate-400 hover:text-rose-600 font-semibold">刪除</button>
-            </div>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
+      // 繪製主角貼圖
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(tx, ty);
+      ctx.rotate(rot);
+      ctx.scale(sx, sy);
+      ctx.drawImage(imgCanvas, -imgCanvas.width / 2, -imgCanvas.height / 2);
+      ctx.restore();
+
+      // 前景粒子特效層
+      if (effectId === 'heart-shower') {
+        for (let i = 0; i < 10; i++) {
+          const px = ((i * 73 + 40) % (w - 40)) + 20;
+          const py = ((h - ((t * h * 1.2 + i * 67) % (h + 60))) + 30);
+          ctx.font = `${22 + (i % 3) * 8}px sans-serif`;
+          ctx.fillText(i % 2 === 0 ? '❤️' : '💖', px - 12, py);
+        }
+      } else if (effectId === 'confetti-blast') {
+        const cols = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF924C'];
+        for (let i = 0; i < 18; i++) {
+          const ang = (i / 18) * Math.PI * 2 + 0.2;
+          const dist = t * Math.max(w, h) * 0.52;
+          const px = cx + Math.cos(ang) * dist;
+          const py = cy + Math.sin(ang) * dist + t * t * 50;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(t * 8 + i);
+          ctx.fillStyle = cols[i % cols.length];
+          ctx.fillRect(-6, -4, 12, 8);
+          ctx.restore();
+        }
+      } else if (effectId === 'spin-stars' || effectId === 'float-sparkle') {
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + t * Math.PI * 2;
+          const rx = Math.min(w, h) * 0.39;
+          const px = cx + Math.cos(ang) * rx;
+          const py = cy + Math.sin(ang) * rx;
+          ctx.font = `${18 + (i % 2) * 8}px sans-serif`;
+          ctx.fillText(i % 2 === 0 ? '✨' : '⭐', px - 10, py + 8);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function startPopupLivePreview() {
+      stopPopupLivePreview();
+      const item = popupStickers[popupSelectedIndex];
+      const cvs = document.getElementById('popup-live-canvas');
+      const lbl = document.getElementById('preview-effect-label');
+      if (!item || !cvs) return;
+
+      const eff = POPUP_EFFECTS.find(e => e.id === item.effectId) || POPUP_EFFECTS[0];
+      if (lbl) lbl.textContent = eff.name;
+
+      const { w, h, frames, duration } = getPopupConfig();
+      cvs.width = w;
+      cvs.height = h;
+      const ctx = cvs.getContext('2d');
+      const delayMs = Math.max(40, Math.round((duration * 1000) / frames));
+
+      popupPreviewFrame = 0;
+      const tick = () => {
+        const cur = popupStickers[popupSelectedIndex];
+        if (!cur) return;
+        const t = popupPreviewFrame / Math.max(1, frames - 1);
+        renderPopupEffectFrame(ctx, cur.rawCanvas, w, h, cur.effectId, t);
+        popupPreviewFrame = (popupPreviewFrame + 1) % frames;
+      };
+      tick();
+      popupPreviewTimer = setInterval(tick, delayMs);
+    }
+
+    function stopPopupLivePreview() {
+      if (popupPreviewTimer) {
+        clearInterval(popupPreviewTimer);
+        popupPreviewTimer = null;
+      }
+    }
+
+    function replayPopupPreview() {
+      if (popupStickers.length > 0) startPopupLivePreview();
     }
 
     function selectPopupSticker(idx) {
@@ -2208,460 +2470,180 @@ ${currentPrompt}
       startPopupLivePreview();
     }
 
-    function setPopupMainIndex(idx) {
-      popupMainIndex = idx;
-      renderPopupStickersGrid();
-    }
-
-    function changePopupEffect(idx, effectId) {
+    function setPopupStickerEffect(idx, effectId) {
+      if (!popupStickers[idx]) return;
       popupStickers[idx].effectId = effectId;
-      popupStickers[idx].apngSize = null;
+      popupStickers[idx].apngBytes = null;
       popupSelectedIndex = idx;
       renderPopupStickersGrid();
       startPopupLivePreview();
     }
 
-    function removePopupSticker(idx) {
-      popupStickers.splice(idx, 1);
-      if (popupSelectedIndex >= popupStickers.length) popupSelectedIndex = Math.max(0, popupStickers.length - 1);
-      if (popupMainIndex >= popupStickers.length) popupMainIndex = 0;
+    function setPopupMainIndex(idx) {
+      popupMainIndex = idx;
       renderPopupStickersGrid();
-      if (popupStickers.length > 0) startPopupLivePreview();
-      else stopPopupLivePreview();
+      showToast(`已將第 ${String(idx + 1).padStart(2, '0')} 張設為全螢幕主圖 (main_popup.png)`, 'success');
     }
 
-    // =========================================================================
-    // 7. 10 種全螢幕滿版動態特效 Canvas 逐幀渲染引擎
-    // =========================================================================
-    function renderPopupEffectFrame(ctx, stickerCanvas, w, h, effectId, frameIdx, totalFrames) {
-      ctx.clearRect(0, 0, w, h);
-      const t = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0; // 0.0 -> 1.0
-      const baseScale = Math.min((w * 0.78) / stickerCanvas.width, (h * 0.78) / stickerCanvas.height);
-      const cx = w / 2;
-      const cy = h / 2;
+    function renderPopupStickersGrid() {
+      const grid = document.getElementById('popup-stickers-grid');
+      const empty = document.getElementById('popup-empty-state');
+      const info = document.getElementById('popup-count-info');
+      if (!grid || !empty || !info) return;
 
-      let scaleX = baseScale, scaleY = baseScale;
-      let tx = 0, ty = 0, rot = 0, alpha = 1;
-
-      // 依特效計算主體變換參數
-      switch (effectId) {
-        case 'bounce': {
-          // 彈跳滿版登場
-          const pop = t < 0.35
-            ? easeOutBack(t / 0.35) * 1.08
-            : 1.0 + Math.sin((t - 0.35) * Math.PI * 3) * 0.06 * (1 - t);
-          scaleX = baseScale * Math.max(0.1, pop);
-          scaleY = baseScale * Math.max(0.1, pop);
-          ty = t < 0.3 ? (1 - t / 0.3) * h * 0.25 : -Math.abs(Math.sin(t * Math.PI * 2)) * 18;
-          break;
-        }
-        case 'impact': {
-          // 衝擊放大震動 + 速度線
-          const zoom = t < 0.25 ? 0.3 + (t / 0.25) * 0.92 : 1.12 - (t - 0.25) * 0.12;
-          scaleX = baseScale * zoom;
-          scaleY = baseScale * zoom;
-          if (t >= 0.2 && t <= 0.75) {
-            const amp = 14 * (1 - (t - 0.2) / 0.55);
-            tx = Math.sin(t * Math.PI * 14) * amp;
-            ty = Math.cos(t * Math.PI * 12) * amp;
-          }
-          drawSpeedLines(ctx, cx, cy, Math.max(w, h) * 0.55, t);
-          break;
-        }
-        case 'hearts': {
-          // 愛心噴發滿版
-          const pulse = 1 + Math.sin(t * Math.PI * 4) * 0.08;
-          scaleX = baseScale * pulse;
-          scaleY = baseScale * pulse;
-          drawBurstParticles(ctx, cx, cy, w, h, t, 'heart');
-          break;
-        }
-        case 'sparkles': {
-          // 星光閃耀慶祝
-          const floatY = Math.sin(t * Math.PI * 2) * 12;
-          const sc = 0.94 + Math.sin(t * Math.PI) * 0.14;
-          scaleX = baseScale * sc;
-          scaleY = baseScale * sc;
-          ty = floatY;
-          drawGlowRing(ctx, cx, cy, Math.min(w, h) * 0.42, t, '#FACC15');
-          drawBurstParticles(ctx, cx, cy, w, h, t, 'star');
-          break;
-        }
-        case 'swing': {
-          // 歡樂搖擺律動
-          rot = Math.sin(t * Math.PI * 4) * 0.18;
-          ty = -Math.abs(Math.sin(t * Math.PI * 4)) * 16;
-          const squash = 1 + Math.sin(t * Math.PI * 4) * 0.05;
-          scaleX = baseScale * squash;
-          scaleY = baseScale * (2 - squash);
-          drawMusicNotes(ctx, cx, cy, w, h, t);
-          break;
-        }
-        case 'spin': {
-          // 360度旋風登場
-          if (t < 0.5) {
-            const p = easeOutCubic(t / 0.5);
-            rot = p * Math.PI * 2;
-            scaleX = baseScale * (0.2 + p * 0.9);
-            scaleY = baseScale * (0.2 + p * 0.9);
-          } else {
-            const settle = Math.sin((t - 0.5) * Math.PI * 4) * 0.05;
-            scaleX = baseScale * (1.05 + settle);
-            scaleY = baseScale * (1.05 - settle);
-          }
-          drawBurstParticles(ctx, cx, cy, w, h, t, 'star');
-          break;
-        }
-        case 'shake': {
-          // 震撼抖動驚訝
-          const amp = 16 * Math.sin(t * Math.PI);
-          tx = Math.sin(t * Math.PI * 16) * amp;
-          rot = Math.sin(t * Math.PI * 16) * 0.08;
-          const sc = 1.0 + Math.sin(t * Math.PI) * 0.15;
-          scaleX = baseScale * sc;
-          scaleY = baseScale * sc;
-          drawShockBolts(ctx, cx, cy, Math.min(w, h) * 0.44, t);
-          break;
-        }
-        case 'heartbeat': {
-          // 心跳脈動光暈
-          const beat = Math.pow(Math.abs(Math.sin(t * Math.PI * 3)), 3);
-          const sc = 0.94 + beat * 0.22;
-          scaleX = baseScale * sc;
-          scaleY = baseScale * sc;
-          drawGlowRing(ctx, cx, cy, Math.min(w, h) * (0.34 + beat * 0.12), t, '#FB7185');
-          break;
-        }
-        case 'slide': {
-          // 滑入定格彈跳
-          if (t < 0.35) {
-            const p = easeOutBack(t / 0.35);
-            tx = -w * (1 - p);
-            rot = (1 - p) * -0.25;
-          } else {
-            const p = (t - 0.35) / 0.65;
-            ty = -Math.abs(Math.sin(p * Math.PI * 2)) * 22 * (1 - p * 0.5);
-            scaleX = baseScale * (1 + Math.sin(p * Math.PI * 2) * 0.06);
-            scaleY = baseScale * (1 - Math.sin(p * Math.PI * 2) * 0.06);
-          }
-          break;
-        }
-        case 'confetti': {
-          // 彩帶慶典派對
-          const sc = 0.96 + Math.sin(t * Math.PI * 2) * 0.1;
-          scaleX = baseScale * sc;
-          scaleY = baseScale * sc;
-          rot = Math.sin(t * Math.PI * 2) * 0.08;
-          drawConfetti(ctx, w, h, t);
-          break;
-        }
+      if (popupStickers.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        info.textContent = '尚未匯入素材，可從左側一鍵匯入大貼圖素材或直接上傳圖片';
+        return;
       }
 
-      // 繪製貼圖主體
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(cx + tx, cy + ty);
-      ctx.rotate(rot);
-      ctx.scale(scaleX, scaleY);
-      ctx.drawImage(stickerCanvas, -stickerCanvas.width / 2, -stickerCanvas.height / 2);
-      ctx.restore();
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      const validCounts = [8, 16, 24];
+      const countOk = validCounts.includes(popupStickers.length);
+      info.innerHTML = `目前共 <strong>${popupStickers.length}</strong> 張全螢幕貼圖` +
+        (countOk ? ' <span class="text-emerald-600 font-bold">✓ 符合 LINE 全螢幕張數 (8/16/24)</span>' : ' <span class="text-amber-600 font-bold">（LINE 全螢幕規定 8/16/24 張）</span>');
 
-      // 前景疊加粒子（讓滿版感更強）
-      if (effectId === 'hearts') {
-        drawBurstParticles(ctx, cx, cy, w, h, (t + 0.15) % 1, 'heart', true);
-      } else if (effectId === 'confetti') {
-        drawConfetti(ctx, w, h, (t + 0.3) % 1, true);
-      }
+      grid.innerHTML = '';
+      popupStickers.forEach((item, idx) => {
+        const isSelected = idx === popupSelectedIndex;
+        const isMain = idx === popupMainIndex;
+        const numStr = String(idx + 1).padStart(2, '0');
+        const sizeBadge = item.apngBytes
+          ? `<span class="${item.apngBytes <= 1024 * 1024 ? 'text-emerald-600' : 'text-rose-600'} font-bold">${formatKB(item.apngBytes)}</span>`
+          : '<span class="text-slate-400">待編碼</span>';
+
+        const optionsHtml = POPUP_EFFECTS.map(eff =>
+          `<option value="${eff.id}" ${eff.id === item.effectId ? 'selected' : ''}>${eff.name}</option>`
+        ).join('');
+
+        const card = document.createElement('div');
+        card.onclick = () => selectPopupSticker(idx);
+        card.className = `cursor-pointer rounded-2xl border p-3 flex flex-col gap-2.5 transition ${isSelected ? 'border-line bg-line-light/20 ring-2 ring-line/30' : 'border-slate-200 bg-white hover:border-slate-300'}`;
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-16 h-16 rounded-xl checkerboard border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="${item.rawCanvas.toDataURL('image/png')}" alt="素材 ${numStr}" class="max-w-full max-h-full object-contain" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-navy">popup/${numStr}.png</span>
+                ${isMain ? '<span class="px-1.5 py-0.5 rounded bg-line text-white text-[10px] font-bold">主圖</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 flex items-center justify-between">
+                <span>APNG 容量</span>
+                ${sizeBadge}
+              </div>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); setPopupMainIndex(${idx})"
+                class="mt-1.5 text-[11px] font-bold text-line-dark hover:underline"
+              >
+                ${isMain ? '★ 目前為動態主圖' : '☆ 設為動態主圖'}
+              </button>
+            </div>
+          </div>
+          <select
+            onclick="event.stopPropagation()"
+            onchange="setPopupStickerEffect(${idx}, this.value)"
+            class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-line"
+          >
+            ${optionsHtml}
+          </select>
+        `;
+        grid.appendChild(card);
+      });
     }
 
-    function easeOutBack(x) {
-      const c1 = 1.70158;
-      const c3 = c1 + 1;
-      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-    }
+    /** 修正 APNG 的 acTL chunk 重複次數（num_plays）與 CRC32 */
+    function patchApngLoops(buffer, loops) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-    function easeOutCubic(x) {
-      return 1 - Math.pow(1 - x, 3);
-    }
-
-    function drawSpeedLines(ctx, cx, cy, radius, t) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.75)';
-      ctx.lineWidth = 4;
-      const count = 16;
-      for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + t * 0.4;
-        const inner = radius * (0.58 + ((i % 3) * 0.07));
-        const outer = radius * (0.95 + Math.sin(t * Math.PI * 4 + i) * 0.06);
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-        ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function drawGlowRing(ctx, cx, cy, r, t, color) {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.55 * (1 - Math.abs(t - 0.5));
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 4;
-      ctx.globalAlpha = 0.35;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawHeartShape(ctx, x, y, size, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(0, size * 0.3);
-      ctx.bezierCurveTo(-size, -size * 0.5, -size * 0.5, -size * 1.1, 0, -size * 0.35);
-      ctx.bezierCurveTo(size * 0.5, -size * 1.1, size, -size * 0.5, 0, size * 0.3);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawStarShape(ctx, x, y, size, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const r = i % 2 === 0 ? size : size * 0.35;
-        const a = (i / 8) * Math.PI * 2;
-        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawBurstParticles(ctx, cx, cy, w, h, t, kind, foreground = false) {
-      const count = foreground ? 6 : 10;
-      const colors = kind === 'heart'
-        ? ['#FF4D6D', '#FF758F', '#FF8FA3', '#FB7185']
-        : ['#FACC15', '#FDE047', '#38BDF8', '#F472B6'];
-
-      for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + (foreground ? 0.4 : 0);
-        const dist = (0.18 + t * 0.38) * Math.min(w, h) * (0.8 + (i % 3) * 0.14);
-        const x = cx + Math.cos(angle) * dist;
-        const y = cy + Math.sin(angle) * dist - t * 24;
-        const size = (14 + (i % 3) * 6) * (1 - t * 0.35);
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - Math.pow(t, 2));
-        if (kind === 'heart') drawHeartShape(ctx, x, y, size, colors[i % colors.length]);
-        else drawStarShape(ctx, x, y, size, colors[i % colors.length]);
-        ctx.restore();
-      }
-    }
-
-    function drawMusicNotes(ctx, cx, cy, w, h, t) {
-      const notes = ['♪', '♫', '✨', '♪'];
-      const colors = ['#06C755', '#F59E0B', '#EC4899', '#3B82F6'];
-      ctx.save();
-      ctx.font = 'bold 34px sans-serif';
-      for (let i = 0; i < notes.length; i++) {
-        const x = cx + (i % 2 === 0 ? -1 : 1) * (w * 0.33) + Math.sin(t * Math.PI * 2 + i) * 14;
-        const y = cy - (h * 0.15) - ((t + i * 0.25) % 1) * (h * 0.28);
-        ctx.fillStyle = colors[i];
-        ctx.globalAlpha = 0.9;
-        ctx.fillText(notes[i], x, y);
-      }
-      ctx.restore();
-    }
-
-    function drawShockBolts(ctx, cx, cy, r, t) {
-      ctx.save();
-      ctx.strokeStyle = '#EF4444';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.25;
-        const r1 = r * (0.85 + Math.sin(t * Math.PI * 6) * 0.08);
-        const r2 = r * 1.12;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function drawConfetti(ctx, w, h, t, foreground = false) {
-      const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
-      const count = foreground ? 10 : 16;
-      for (let i = 0; i < count; i++) {
-        const seed = i * 97 + (foreground ? 31 : 0);
-        const x = ((seed * 37) % w) + Math.sin(t * Math.PI * 2 + i) * 18;
-        const y = (((seed * 23) % h) + t * h * 0.85) % h;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(t * Math.PI * 4 + i);
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.fillRect(-7, -4, 14, 8);
-        ctx.restore();
-      }
-    }
-
-    /** 啟動即時手機模擬預覽 */
-    function startPopupLivePreview() {
-      stopPopupLivePreview();
-      if (popupStickers.length === 0) return;
-
-      const item = popupStickers[popupSelectedIndex] || popupStickers[0];
-      const { w, h, frames, duration } = getPopupConfig();
-      const canvas = document.getElementById('popup-live-canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-
-      const effObj = POPUP_EFFECTS.find(e => e.id === item.effectId);
-      document.getElementById('preview-effect-label').textContent = effObj ? effObj.name.split('（')[0] : item.effectId;
-
-      popupCurrentFrame = 0;
-      const frameDelayMs = Math.round((duration * 1000) / frames);
-
-      const drawNext = () => {
-        renderPopupEffectFrame(ctx, item.cleanCanvas, w, h, item.effectId, popupCurrentFrame, frames);
-        popupCurrentFrame = (popupCurrentFrame + 1) % frames;
-      };
-      drawNext();
-      popupAnimTimer = setInterval(drawNext, frameDelayMs);
-    }
-
-    function stopPopupLivePreview() {
-      if (popupAnimTimer) {
-        clearInterval(popupAnimTimer);
-        popupAnimTimer = null;
-      }
-    }
-
-    function replayPopupPreview() {
-      startPopupLivePreview();
-    }
-
-    // =========================================================================
-    // 8. 真正 APNG 編碼引擎（UPNG.js + acTL Loop 修正 + 1MB 自動壓縮保護）
-    // =========================================================================
-
-    /** 標準 CRC32 查表（用於修改 APNG acTL 區塊的重複次數） */
-    const CRC32_TABLE = (() => {
-      const table = new Uint32Array(256);
+      // 建立 CRC32 表
+      const crcTable = new Uint32Array(256);
       for (let n = 0; n < 256; n++) {
         let c = n;
         for (let k = 0; k < 8; k++) {
-          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
         }
-        table[n] = c >>> 0;
+        crcTable[n] = c >>> 0;
       }
-      return table;
-    })();
+      const calcCrc = (arr, start, len) => {
+        let c = 0xffffffff;
+        for (let i = start; i < start + len; i++) {
+          c = crcTable[(c ^ arr[i]) & 0xff] ^ (c >>> 8);
+        }
+        return (c ^ 0xffffffff) >>> 0;
+      };
 
-    function calcCrc32(bytes, start, length) {
-      let c = 0xFFFFFFFF;
-      for (let i = start; i < start + length; i++) {
-        c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-      }
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    }
-
-    /**
-     * 修改 UPNG.encode 產出之 APNG 的 acTL num_plays（LINE 規定必須為 1~3，不可為 0 無限迴圈）
-     */
-    function setApngLoopCount(arrayBuffer, loopCount) {
-      const bytes = new Uint8Array(arrayBuffer);
-      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      let pos = 8; // 跳過 PNG 8-byte signature
-
-      while (pos + 12 <= bytes.length) {
-        const len = view.getUint32(pos, false);
-        const type = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
-        if (type === 'acTL' && len === 8) {
+      let offset = 8; // 跳過 PNG 檔頭
+      while (offset + 12 <= bytes.length) {
+        const length = view.getUint32(offset);
+        const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+        if (type === 'acTL' && length === 8) {
           // acTL data: [0..3] num_frames, [4..7] num_plays
-          view.setUint32(pos + 12, loopCount, false);
-          const crc = calcCrc32(bytes, pos + 4, 4 + len);
-          view.setUint32(pos + 8 + len, crc, false);
+          view.setUint32(offset + 12, loops);
+          const crc = calcCrc(bytes, offset + 4, 4 + length);
+          view.setUint32(offset + 8 + length, crc);
           break;
         }
-        pos += 12 + len;
+        offset += 12 + length;
       }
-      return bytes;
+      return bytes.buffer;
     }
 
-    /**
-     * 將單張貼圖編碼為符合 LINE ≤ 1MB 的 APNG（含自動降色壓縮保護）
-     */
-    function encodeStickerToApng(stickerCanvas, effectId, w, h, frames, durationSec, loopCount) {
-      const off = document.createElement('canvas');
-      off.width = w;
-      off.height = h;
-      const ctx = off.getContext('2d', { willReadFrequently: true });
+    /** 將單張貼圖編碼為符合 LINE ≤ 1MB 的 APNG */
+    function encodeStickerToApng(imgCanvas, effectId, w, h, frames, duration, loops) {
+      const workCvs = document.createElement('canvas');
+      workCvs.width = w;
+      workCvs.height = h;
+      const ctx = workCvs.getContext('2d');
 
-      const rgbaBuffers = [];
-      const dels = [];
-      const baseDelay = Math.floor((durationSec * 1000) / frames);
-      const remainder = (durationSec * 1000) - (baseDelay * frames);
+      const rgbaList = [];
+      const delays = [];
+      const baseDelay = Math.floor((duration * 1000) / frames);
+      const remainder = (duration * 1000) - baseDelay * frames;
 
       for (let f = 0; f < frames; f++) {
-        renderPopupEffectFrame(ctx, stickerCanvas, w, h, effectId, f, frames);
+        const t = f / Math.max(1, frames - 1);
+        renderPopupEffectFrame(ctx, imgCanvas, w, h, effectId, t);
         const imgData = ctx.getImageData(0, 0, w, h);
-        rgbaBuffers.push(imgData.data.buffer);
-        // 精準加總等於整數秒（1000 / 2000 / 3000 ms）
-        dels.push(f === frames - 1 ? baseDelay + remainder : baseDelay);
+        rgbaList.push(imgData.data.buffer);
+        delays.push(f === frames - 1 ? baseDelay + remainder : baseDelay);
       }
 
-      // 自動 1MB 壓縮保護：先以 256 色編碼，若超過 950KB 逐步降至 128 → 64 → 48
-      const cnumLadder = [256, 128, 64, 48, 32];
-      let finalBytes = null;
-      let usedCnum = 256;
-
-      for (const cnum of cnumLadder) {
-        const encoded = UPNG.encode(rgbaBuffers, w, h, cnum, dels);
-        const fixedBytes = setApngLoopCount(encoded, loopCount);
-        finalBytes = fixedBytes;
-        usedCnum = cnum;
-        if (fixedBytes.byteLength <= 950 * 1024) {
-          break;
-        }
+      // 依序嘗試壓縮色數，確保單檔嚴格 ≤ 1MB (980 KB 安全線)
+      const colorSteps = [256, 128, 64, 32, 16];
+      let bestBuf = null;
+      for (const cnum of colorSteps) {
+        const rawApng = UPNG.encode(rgbaList, w, h, cnum, delays);
+        const patched = patchApngLoops(rawApng, loops);
+        bestBuf = patched;
+        if (patched.byteLength <= 980 * 1024) break;
       }
-
-      return { bytes: finalBytes, cnumUsed: usedCnum };
+      return bestBuf;
     }
 
-    /** 批次編碼並打包下載 LINE_Popup_Stickers_Pack.zip */
     async function exportPopupStickersZip() {
       if (popupStickers.length === 0) {
-        showToast('請先匯入圖片或載入範例素材！', 'warning');
+        showToast('請先匯入素材或載入教學範例！', 'warning');
+        return;
+      }
+      if (typeof UPNG === 'undefined') {
+        showToast('APNG 編碼引擎尚未載入完成，請稍候重試', 'error');
         return;
       }
 
       const btn = document.getElementById('btn-export-popup');
       const progWrap = document.getElementById('popup-progress-wrap');
       const progBar = document.getElementById('popup-progress-bar');
-      const progText = document.getElementById('popup-progress-text');
       const progPct = document.getElementById('popup-progress-pct');
+      const progText = document.getElementById('popup-progress-text');
 
       btn.disabled = true;
-      btn.classList.add('opacity-60', 'cursor-not-allowed');
       progWrap.classList.remove('hidden');
-
-      const updateProgress = (pct, msg) => {
-        progBar.style.width = `${pct}%`;
-        progPct.textContent = `${pct}%`;
-        progText.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-line"></i> ${msg}`;
-        lucide.createIcons();
-      };
 
       try {
         const { w, h, frames, duration, loops } = getPopupConfig();
@@ -2669,204 +2651,174 @@ ${currentPrompt}
         const stickerFolder = zip.folder('sticker');
         const popupFolder = zip.folder('popup');
 
-        const totalSteps = popupStickers.length + 2;
-
-        // 1. 逐張產生靜態貼圖 (370x320) 與全螢幕 APNG (w x h)
+        const totalTasks = popupStickers.length + 1;
         for (let i = 0; i < popupStickers.length; i++) {
           const item = popupStickers[i];
           const numStr = String(i + 1).padStart(2, '0');
-          const pct = Math.round(((i + 0.5) / totalSteps) * 100);
-          updateProgress(pct, `正在編碼第 ${i + 1} / ${popupStickers.length} 張全螢幕 APNG（${w}×${h} px）...`);
-          await new Promise(r => setTimeout(r, 30)); // 釋放主執行緒更新進度條
+          const pct = Math.round(((i + 1) / totalTasks) * 90);
+          progBar.style.width = `${pct}%`;
+          progPct.textContent = `${pct}%`;
+          progText.textContent = `正在編碼第 ${i + 1}/${popupStickers.length} 張全螢幕 APNG（${numStr}.png）...`;
 
-          // 靜態聊天室貼圖 (370×320)
-          const staticCanvas = fitCanvasToTarget(item.cleanCanvas, 370, 320, 0.05);
-          const staticBase64 = staticCanvas.toDataURL('image/png').split(',')[1];
-          stickerFolder.file(`${numStr}.png`, staticBase64, { base64: true });
+          await new Promise(r => setTimeout(r, 20)); // 讓瀏覽器更新進度條
 
-          // 全螢幕 APNG
-          const { bytes, cnumUsed } = encodeStickerToApng(
-            item.cleanCanvas,
-            item.effectId,
-            w,
-            h,
-            frames,
-            duration,
-            loops
-          );
-          item.apngSize = bytes.byteLength;
-          item.cnumUsed = cnumUsed;
-          popupFolder.file(`${numStr}.png`, bytes);
+          // 1. 靜態貼圖 sticker/01.png (上限 370×320)
+          const staticCvs = fitCanvasToSize(item.rawCanvas, 370, 320, 0.04);
+          const staticBlob = await canvasToPngBlob(staticCvs);
+          stickerFolder.file(`${numStr}.png`, staticBlob);
+
+          // 2. 全螢幕動態 popup/01.png (APNG)
+          const apngBuf = encodeStickerToApng(item.rawCanvas, item.effectId, w, h, frames, duration, loops);
+          item.apngBytes = apngBuf.byteLength;
+          item.apngBlob = new Blob([apngBuf], { type: 'image/png' });
+          popupFolder.file(`${numStr}.png`, item.apngBlob);
         }
 
-        // 2. 產生 main.png (240x240)、tab.png (96x74) 與 main_popup.png (480x480 APNG)
-        updateProgress(92, '正在編碼 main.png、tab.png 與 main_popup.png (480×480 APNG)...');
-        await new Promise(r => setTimeout(r, 30));
+        // 3. 主圖 main.png (240×240)、tab.png (96×74) 與動態主圖 main_popup.png (480×480 APNG)
+        progText.textContent = '正在編碼主圖 main.png、tab.png 與 main_popup.png...';
+        progBar.style.width = '95%';
+        progPct.textContent = '95%';
+        await new Promise(r => setTimeout(r, 20));
 
         const mainItem = popupStickers[popupMainIndex] || popupStickers[0];
-        const mainStaticBase64 = fitCanvasToTarget(mainItem.cleanCanvas, 240, 240, 0.06).toDataURL('image/png').split(',')[1];
-        const tabStaticBase64 = fitCanvasToTarget(mainItem.cleanCanvas, 96, 74, 0.08).toDataURL('image/png').split(',')[1];
-        zip.file('main.png', mainStaticBase64, { base64: true });
-        zip.file('tab.png', tabStaticBase64, { base64: true });
+        const mainStatic = await canvasToPngBlob(fitCanvasToSize(mainItem.rawCanvas, 240, 240, 0.05));
+        const tabStatic = await canvasToPngBlob(fitCanvasToSize(mainItem.rawCanvas, 96, 74, 0.05));
+        const mainPopupBuf = encodeStickerToApng(mainItem.rawCanvas, mainItem.effectId, 480, 480, frames, duration, loops);
 
-        const mainPopupApng = encodeStickerToApng(
-          mainItem.cleanCanvas,
-          mainItem.effectId,
-          480,
-          480,
-          frames,
-          duration,
-          loops
-        );
-        zip.file('main_popup.png', mainPopupApng.bytes);
+        zip.file('main.png', mainStatic);
+        zip.file('tab.png', tabStatic);
+        zip.file('main_popup.png', new Blob([mainPopupBuf], { type: 'image/png' }));
 
-        zip.file('LINE全螢幕貼圖上架說明.txt',
-`LINE 全螢幕貼圖（Pop-up Stickers）上架包 - TonyStudio 產出
-----------------------------------------------------------
-貼圖張數：${popupStickers.length} 張
-全螢幕規格：${w} x ${h} px｜${frames} 畫格｜單次 ${duration} 秒 × 重複 ${loops} 次 ＝ 總長 ${duration * loops} 秒 (≤ 3秒)
-壓縮保護：已自動將所有 APNG 壓縮至 1MB 以內
-
-壓縮包目錄結構：
-- main.png          (240x240 靜態主圖)
-- main_popup.png    (480x480 APNG 全螢幕主圖)
-- tab.png           (96x74 靜態標籤圖)
-- sticker/01.png~   (370x320 聊天室靜態貼圖)
-- popup/01.png~     (${w}x${h} APNG 全螢幕動態貼圖)
-`);
-
-        updateProgress(98, '正在封裝 ZIP 檔案...');
-        const blob = await zip.generateAsync({ type: 'blob' });
-        triggerBlobDownload(blob, 'LINE_Popup_Stickers_Pack.zip');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        progBar.style.width = '100%';
+        progPct.textContent = '100%';
+        triggerDownload(zipBlob, 'LINE_Popup_Stickers_Pack.zip');
 
         renderPopupStickersGrid();
-        showToast('🎉 LINE_Popup_Stickers_Pack.zip（含真正的 APNG）已下載完成！', 'success');
+        showToast('已完成所有 APNG 編碼並下載 LINE_Popup_Stickers_Pack.zip！', 'success');
       } catch (err) {
-        console.error(err);
-        showToast('APNG 編碼過程發生錯誤，請減少畫格數後重試', 'error');
+        showToast('APNG 編碼失敗：' + err.message, 'error');
       } finally {
         btn.disabled = false;
-        btn.classList.remove('opacity-60', 'cursor-not-allowed');
         setTimeout(() => progWrap.classList.add('hidden'), 1200);
       }
     }
 
-    function triggerBlobDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    }
-
     // =========================================================================
-    // 9. 教學範例圖組產生器（免外部圖檔，零依賴即時繪製 8 張可愛範例貼圖）
+    // 7. 內建教學範例素材產生器（方便現場無圖直接展示）
     // =========================================================================
-    function loadDemoStickers(targetTab) {
-      const demoItems = [
-        { emoji: '🌞', text: '早安！', color: '#F59E0B', sub: '元氣滿滿' },
-        { emoji: '🙏', text: '謝謝你', color: '#10B981', sub: '大感謝！' },
-        { emoji: '👌', text: 'OK！', color: '#3B82F6', sub: '沒問題' },
-        { emoji: '🔥', text: '加油！', color: '#EF4444', sub: '衝呀～' },
-        { emoji: '❤️', text: '愛你喔', color: '#EC4899', sub: '比心心' },
-        { emoji: '😂', text: '哈哈哈', color: '#8B5CF6', sub: '太好笑' },
-        { emoji: '🎉', text: '恭喜！', color: '#06C755', sub: '太棒啦' },
-        { emoji: '🌙', text: '晚安～', color: '#6366F1', sub: '好夢喔' }
+    async function loadDemoStickers(targetTab) {
+      const demos = [
+        { emoji: '☀️', text: '早安！', bg: '#FFE066', accent: '#E8590C' },
+        { emoji: '🙏', text: '大感謝', bg: '#FFDEEB', accent: '#D6336C' },
+        { emoji: '👌', text: '沒問題', bg: '#D3F9D8', accent: '#2B8A3E' },
+        { emoji: '💪', text: '辛苦了', bg: '#D0EBFF', accent: '#1864AB' },
+        { emoji: '🤣', text: '笑死啦', bg: '#FFF3BF', accent: '#D9480F' },
+        { emoji: '🥺', text: '拜託嘛', bg: '#F3D9FA', accent: '#862E9C' },
+        { emoji: '👍', text: '太讚了', bg: '#C3FAE8', accent: '#087F5B' },
+        { emoji: '🌙', text: '晚安喔', bg: '#DBE4FF', accent: '#364FC7' }
       ];
 
-      // 建立一張含 #E5E5E5 淺灰底的範例貼圖，讓學員也能親眼見證智慧去背效果
-      const makeDemoCanvas = (d) => {
-        const c = document.createElement('canvas');
-        c.width = 400;
-        c.height = 560;
-        const ctx = c.getContext('2d');
+      const canvases = demos.map(d => {
+        const cvs = document.createElement('canvas');
+        cvs.width = 400;
+        cvs.height = 560;
+        const ctx = cvs.getContext('2d');
 
-        // 模擬 AI 生成的淺灰背景 #E5E5E5
+        // 模擬 AI 生成的純淺灰底 #E5E5E5
         ctx.fillStyle = '#E5E5E5';
-        ctx.fillRect(0, 0, 400, 560);
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
 
-        // 純白貼紙外框底
+        // 純白貼紙大圓底外框
+        ctx.beginPath();
+        ctx.roundRect(45, 55, 310, 450, 64);
         ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.roundRect(36, 40, 328, 480, 64);
         ctx.fill();
 
-        // 角色主體氣泡
-        ctx.fillStyle = d.color;
+        // 內層色塊
         ctx.beginPath();
-        ctx.roundRect(54, 58, 292, 444, 52);
+        ctx.roundRect(65, 75, 270, 410, 48);
+        ctx.fillStyle = d.bg;
         ctx.fill();
 
-        // 白色內亮圈
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.beginPath();
-        ctx.arc(200, 210, 108, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Emoji 主角
-        ctx.font = '140px sans-serif';
+        // Emoji 主體
+        ctx.font = '150px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(d.emoji, 200, 220);
+        ctx.fillText(d.emoji, 200, 225);
 
-        // 主標 POP 文字
-        ctx.font = '900 64px "Noto Sans TC", sans-serif';
-        ctx.lineWidth = 14;
+        // POP 大字文案
+        ctx.font = '900 58px "Noto Sans TC", sans-serif';
+        ctx.lineWidth = 10;
         ctx.strokeStyle = '#FFFFFF';
-        ctx.strokeText(d.text, 200, 385);
-        ctx.fillStyle = '#0F172A';
-        ctx.fillText(d.text, 200, 385);
+        ctx.strokeText(d.text, 200, 395);
+        ctx.fillStyle = d.accent;
+        ctx.fillText(d.text, 200, 395);
 
-        // 副標文字
-        ctx.font = '700 32px "Noto Sans TC", sans-serif';
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(d.sub, 200, 455);
-
-        return c;
-      };
-
-      const rawCanvases = demoItems.map(makeDemoCanvas);
+        return cvs;
+      });
 
       if (targetTab === 'big') {
-        bigStickers = rawCanvases.map((rawCanvas, idx) => ({
+        bigStickers = canvases.map((rawCanvas, idx) => ({
           id: Date.now() + idx,
           rawCanvas,
-          cleanCanvas: null,
           processedCanvas: null,
-          dataUrl: '',
-          byteSize: 0
+          blob: null,
+          sizeBytes: 0
         }));
         bigMainIndex = 0;
-        reprocessAllBigStickers();
-        showToast('已載入 8 張教學範例貼圖並自動去背為 396×660！', 'success');
+        await reprocessAllBigStickers();
+        showToast('已載入 8 張教學範例大貼圖並完成智慧去背！', 'success');
       } else {
-        popupStickers = rawCanvases.map((raw, idx) => {
-          const clean = processStickerCanvas(raw, {
-            enableBgRemoval: true,
-            tolerance: 32,
-            feather: 1,
-            autoTrim: true,
-            strokeWidth: 0
-          });
+        popupStickers = canvases.map((rawCanvas, idx) => {
+          const clean = trimTransparentBounds(removeBackgroundFloodFill(rawCanvas, 18, 1, true));
           return {
             id: Date.now() + idx,
-            cleanCanvas: clean,
-            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
+            rawCanvas: clean,
             effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
-            apngSize: null,
-            cnumUsed: null
+            apngBytes: null,
+            apngBlob: null
           };
         });
         popupMainIndex = 0;
         popupSelectedIndex = 0;
         renderPopupStickersGrid();
         startPopupLivePreview();
-        showToast('已載入 8 張範例並套用滿版動態特效，點擊左側即可預覽！', 'success');
+        showToast('已載入 8 張教學範例全螢幕貼圖！可直接預覽與編碼 APNG', 'success');
       }
     }
+
+    // =========================================================================
+    // 8. 拖拉上傳與初始化
+    // =========================================================================
+    function setupDropzones() {
+      const dz = document.getElementById('big-grid-dropzone');
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.add('border-line', 'bg-line-light/40');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.remove('border-line', 'bg-line-light/40');
+        });
+      });
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleBigGridUpload(file);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initCaptionsInputs();
+      applyThemePreset(true);
+      enforcePopupDurationRule();
+      setupDropzones();
+      if (window.lucide) lucide.createIcons();
+    });
   </script>
 </body>
 </html>
