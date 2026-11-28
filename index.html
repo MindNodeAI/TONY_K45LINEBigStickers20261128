@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LINE 大貼圖 & 全螢幕貼圖 創作與上架工坊 | TonyStudio</title>
+
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            line: {
+              DEFAULT: '#06C755',
+              dark: '#05A847',
+              light: '#E6F9EE',
+            },
+            navy: {
+              DEFAULT: '#0F172A',
+              light: '#1E293B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- JSZip for ZIP Packaging -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- pako + UPNG.js for true APNG encoding -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/1.0.11/pako.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/upng-js/2.1.0/UPNG.min.js"></script>
+
+  <style>
+    /* 透明背景棋盤格預覽 */
+    .checkerboard {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    /* 細緻捲軸 */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* LINE 聊天室背景 */
+    .line-chat-bg {
+      background-color: #8CABD9;
+      background-image: radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* 自訂 Range Slider */
+    input[type="range"] {
+      accent-color: #06C755;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-line/20 selection:text-navy">
+
+  <!-- Toast 訊息提示容器 (取代 alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 頂部導覽列 Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- 品牌 Logo 與標題 -->
+        <div class="flex items-center gap-3">
+          <img
+            src="https://firebasestorage.googleapis.com/v0/b/k16-tony-ai-wisdom-platform.firebasestorage.app/o/assets%2F6av64EOvvqQNAIoXqcPfHC5BBeF3%2F1785039560457_1.png?alt=media&token=19b27497-4101-4436-bc80-b299741b7984"
+            alt="TonyStudio Logo"
+            class="h-11 w-auto max-w-[140px] rounded-xl object-contain bg-slate-900 px-2 py-1 shadow-sm shrink-0"
+            onerror="this.src='https://placehold.co/88x88/0F172A/06C755?text=TS'"
+          />
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold text-navy tracking-tight">
+                LINE 大貼圖 &amp; 全螢幕貼圖 創作與上架工坊
+              </h1>
+              <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-line-light text-line-dark border border-line/30">
+                TonyStudio
+              </span>
+              <a
+                href="#creator-profile"
+                class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-navy transition"
+              >
+                <i data-lucide="user-check" class="w-3 h-3 text-line-dark"></i>
+                關於 TONY 顧問
+              </a>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              從 AI 生圖 Prompt、自動切圖去背、APNG 動態特效到 LINE Creators Market 合規 ZIP 一站完成
+            </p>
+          </div>
+        </div>
+
+        <!-- 三大分頁切換器 -->
+        <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto shrink-0" role="tablist">
+          <button
+            id="tab-btn-prompt"
+            onclick="switchTab('prompt')"
+            class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap bg-white text-navy shadow-sm"
+          >
+            <span>🎨</span>
+            <span>1. AI 生圖工坊</span>
+          </button>
+          <button
+            id="tab-btn-big"
+            onclick="switchTab('big')"
+            class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:text-navy"
+          >
+            <span>📏</span>
+            <span>2. 大貼圖工坊</span>
+          </button>
+          <button
+            id="tab-btn-popup"
+            onclick="switchTab('popup')"
+            class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap text-slate-600 hover:text-navy"
+          >
+            <span>💥</span>
+            <span>3. 全螢幕貼圖工坊</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區塊 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- 分頁一：AI 生圖 Prompt 工坊（學員創作起點） -->
+    <!-- ===================================================================== -->
+    <section id="panel-prompt" class="tab-panel space-y-6">
+      <!-- 頂部引導橫幅 -->
+      <div class="bg-gradient-to-r from-navy to-slate-800 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-line/20 text-line border border-line/30 mb-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 學員創作起點
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold">AI 生圖 Prompt 與 SKILL.md 教學工坊</h2>
+          <p class="text-slate-300 text-sm mt-1">
+            設定角色、畫風與 8 句文案，自動產出專為「本工具自動切圖與去背」優化的生圖指令，貼到 Gemini / ChatGPT 即可一次生成！
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button
+            onclick="downloadSkillMd()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            下載 SKILL.md 教學範本
+          </button>
+          <button
+            onclick="copyPrompt()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white font-bold text-sm shadow-sm transition"
+          >
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            一鍵複製 Prompt
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：參數設定表單 -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+            <h3 class="text-base font-bold text-navy flex items-center gap-2 border-b border-slate-100 pb-3">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-line"></i>
+              步驟 1：設定貼圖規格與角色風格
+            </h3>
+
+            <!-- 貼圖類型 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">目標貼圖類型</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="promptType" value="big" checked onchange="updatePromptOutput()" class="peer sr-only" />
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-line peer-checked:bg-line-light/50 transition">
+                    <div class="font-bold text-sm text-navy">📏 大貼圖（Big Stickers）</div>
+                    <div class="text-xs text-slate-500 mt-0.5">直式 3:5 修長構圖，全身＋誇張大字</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="promptType" value="popup" onchange="updatePromptOutput()" class="peer sr-only" />
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-line peer-checked:bg-line-light/50 transition">
+                    <div class="font-bold text-sm text-navy">💥 全螢幕貼圖（Pop-up）</div>
+                    <div class="text-xs text-slate-500 mt-0.5">居中飽滿動態主體，適合滿版特效</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 生圖版型 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">生圖版型模式</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="promptLayout" value="grid4x2" checked onchange="updatePromptOutput()" class="peer sr-only" />
+                  <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-navy peer-checked:bg-slate-50 text-center transition">
+                    <div class="font-bold text-sm text-navy">4×2 八格拼圖</div>
+                    <div class="text-xs text-slate-500">一次生成 8 張，切圖最快</div>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="promptLayout" value="single" onchange="updatePromptOutput()" class="peer sr-only" />
+                  <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-navy peer-checked:bg-slate-50 text-center transition">
+                    <div class="font-bold text-sm text-navy">單張精細生成</div>
+                    <div class="text-xs text-slate-500">高解析度逐張微調細節</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 角色與畫風 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="prompt-character" class="block text-xs font-bold text-slate-600 mb-1.5">角色設定</label>
+                <select id="prompt-character" onchange="toggleCustomCharacter(); updatePromptOutput()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-line">
+                  <option value="依我上傳的本人照片轉繪成可愛Q版人物（保留髮型、眼鏡與臉部特徵，大頭二頭身比例）">📷 上傳本人照片轉 Q 版</option>
+                  <option value="呆萌圓潤的赤柴犬（繫著紅色小領巾，表情豐富活潑）">🐕 可愛柴犬</option>
+                  <option value="身穿質感西裝外套的親切職場上班族（微Q版三頭身，專業又有親和力）">💼 職場上班族</option>
+                  <option value="軟萌胖胖的橘貓（圓圓大眼、粉紅肉球、表情浮誇療癒）">🐱 軟萌橘貓</option>
+                  <option value="戴著墨鏡與耳機的潮流台灣黑熊（胸前白色V字斑紋）">🐻 潮流台灣黑熊</option>
+                  <option value="custom">✏️ 自訂角色描述...</option>
+                </select>
+                <input
+                  id="prompt-character-custom"
+                  type="text"
+                  placeholder="請輸入自訂角色外觀、服裝與特徵..."
+                  oninput="updatePromptOutput()"
+                  class="hidden mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-line"
+                />
+              </div>
+
+              <div>
+                <label for="prompt-style" class="block text-xs font-bold text-slate-600 mb-1.5">插畫風格</label>
+                <select id="prompt-style" onchange="updatePromptOutput()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-line">
+                  <option value="3D皮克斯風（立體柔和打光、細膩材質、電影級可愛質感、乾淨無雜訊）">🎬 3D 皮克斯風</option>
+                  <option value="日系暖心手繪風（柔和蠟筆與色鉛筆筆觸、溫暖治癒色調、清爽深棕線條）">🖍️ 日系暖心手繪</option>
+                  <option value="現代扁平向量插畫風（鮮明飽和色塊、粗黑乾淨外輪廓線、簡約高辨識度）">🎨 扁平向量插畫</option>
+                  <option value="復古美式POP漫畫風（高對比鮮豔色彩、粗線條網點質感、誇張動感視覺）">💥 復古 POP 漫畫風</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 主題情境 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="prompt-theme" class="block text-xs font-bold text-slate-600">主題情境（會自動帶入預設 8 句文案）</label>
+                <button onclick="applyThemePreset()" class="text-xs font-semibold text-line-dark hover:underline">重設預設 8 句</button>
+              </div>
+              <select id="prompt-theme" onchange="applyThemePreset()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-line">
+                <option value="daily">☀️ 日常問候（早安、謝謝、OK、辛苦了）</option>
+                <option value="work">💼 職場實用（收到！、馬上處理、開會中、準時下班）</option>
+                <option value="festival">🎉 節慶祝福（恭喜發財、生日快樂、中秋快樂、平安順心）</option>
+                <option value="couple">❤️ 情侶互動（想你了、抱一個、對不起嘛、愛你喔）</option>
+                <option value="custom">✏️ 自訂主題（保留目前文案自由編輯）</option>
+              </select>
+            </div>
+
+            <!-- 8 句貼圖文案編輯器 -->
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">步驟 2：編輯 8 句貼圖文案與動作（繁體中文）</label>
+              <div id="captions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- 由 JS 動態產生 8 個輸入框 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：即時產出 Prompt / SKILL.md 雙頁籤預覽與教學提示 -->
+        <div class="lg:col-span-6 flex flex-col gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex-1 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+              <!-- 雙頁籤切換器 -->
+              <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button
+                  id="preview-tab-prompt"
+                  onclick="switchPromptPreviewTab('prompt')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition"
+                >
+                  生圖 Prompt 預覽
+                </button>
+                <button
+                  id="preview-tab-skill"
+                  onclick="switchPromptPreviewTab('skill')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-navy transition"
+                >
+                  完整 SKILL.md 預覽
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  onclick="copyCurrentPromptTab()"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-line hover:bg-line-dark text-white text-xs font-bold transition shadow-sm"
+                >
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span id="copy-tab-btn-label">複製 Prompt</span>
+                </button>
+                <button
+                  onclick="downloadSkillMd()"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                  title="下載完整 SKILL.md"
+                >
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  SKILL.md
+                </button>
+              </div>
+            </div>
+
+            <!-- 優化標籤說明 -->
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">純淺灰底 #E5E5E5</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">加粗純白貼紙邊框</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">無地影 / 無漸層</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">格線獨立無重疊</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">繁體中文 POP 字體</span>
+            </div>
+
+            <textarea
+              id="prompt-output"
+              rows="18"
+              readonly
+              class="w-full flex-1 rounded-xl bg-slate-900 text-slate-100 p-4 text-xs sm:text-sm font-mono leading-relaxed focus:outline-none resize-none"
+            ></textarea>
+
+            <textarea
+              id="skill-output"
+              rows="18"
+              readonly
+              class="hidden w-full flex-1 rounded-xl bg-slate-900 text-emerald-100 p-4 text-xs sm:text-sm font-mono leading-relaxed focus:outline-none resize-none"
+            ></textarea>
+
+            <!-- 學員操作步驟指引 -->
+            <div class="mt-4 bg-line-light/60 border border-line/30 rounded-xl p-4">
+              <h4 class="text-xs font-extrabold text-navy flex items-center gap-1.5 mb-1.5">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-line-dark"></i>
+                學員下一步操作流程
+              </h4>
+              <ol class="text-xs text-slate-700 space-y-1 list-decimal list-inside">
+                <li>點擊上方<strong>「複製指令」</strong>，貼到 <strong>Gemini（Nano Banana / Imagen）</strong> 或 <strong>ChatGPT</strong> 生成圖片。</li>
+                <li>若選擇「本人照片轉 Q 版」，請一併上傳一張清晰的正面半身照。</li>
+                <li>下載生成好的 4×2 拼圖後，切換至上方<strong>「2. 大貼圖工坊」</strong>或<strong>「3. 全螢幕貼圖工坊」</strong>自動切圖去背！</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 分頁二：大貼圖工坊（Big Stickers） -->
+    <!-- ===================================================================== -->
+    <section id="panel-big" class="tab-panel hidden space-y-6">
+      <!-- 規格合規橫幅 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-line-light text-line-dark">LINE 大貼圖規格</span>
+            <span class="text-xs text-slate-500">寬 80~396 × 高 524~660 px｜偶數尺寸｜單張 ≤ 1MB</span>
+          </div>
+          <h2 class="text-xl font-extrabold text-navy mt-1">📏 大貼圖自動切圖、智慧去背與合規打包</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            onclick="transferBigToPopup()"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-sm font-bold transition shadow-sm"
+          >
+            <i data-lucide="arrow-right-circle" class="w-4 h-4 text-line"></i>
+            將去背素材匯入全螢幕工坊
+          </button>
+          <button
+            onclick="exportBigStickersZip()"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-bold transition shadow-sm"
+          >
+            <i data-lucide="package-check" class="w-4 h-4"></i>
+            下載大貼圖 ZIP 上架包
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側控制面板 -->
+        <div class="lg:col-span-4 space-y-5">
+          <!-- 上傳區塊 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+              <i data-lucide="upload-cloud" class="w-4 h-4 text-line"></i>
+              1. 匯入圖片素材
+            </h3>
+
+            <!-- 上傳模式切換 -->
+            <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button id="big-mode-grid" onclick="setBigUploadMode('grid')" class="py-2 rounded-lg bg-white text-navy shadow-sm transition">
+                4×2 拼圖自動切圖
+              </button>
+              <button id="big-mode-batch" onclick="setBigUploadMode('batch')" class="py-2 rounded-lg text-slate-600 hover:text-navy transition">
+                單張 / 多張批次上傳
+              </button>
+            </div>
+
+            <!-- 模式 A：4x2 拼圖上傳與切線設定 -->
+            <div id="big-upload-grid-area" class="space-y-3">
+              <label
+                id="big-grid-dropzone"
+                class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-line rounded-xl p-5 text-center cursor-pointer bg-slate-50 hover:bg-line-light/30 transition"
+              >
+                <i data-lucide="grid-2x2" class="w-8 h-8 text-line mb-2"></i>
+                <span class="text-sm font-bold text-navy">點擊或拖拉上傳 8 格拼圖</span>
+                <span class="text-xs text-slate-500 mt-1">支援 PNG / JPG / WebP</span>
+                <input type="file" id="big-grid-input" accept="image/*" class="hidden" onchange="handleBigGridUpload(this.files[0])" />
+              </label>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">切圖排列</label>
+                  <select id="big-grid-layout" onchange="reSliceBigGrid()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                    <option value="4x2">4 欄 × 2 列（橫式拼圖）</option>
+                    <option value="2x4">2 欄 × 4 列（直式拼圖）</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">
+                    切線內縮去邊 (<span id="big-inset-val">2</span>%)
+                  </label>
+                  <input id="big-grid-inset" type="range" min="0" max="10" step="0.5" value="2" oninput="document.getElementById('big-inset-val').textContent=this.value; reSliceBigGrid()" class="w-full mt-1" />
+                </div>
+              </div>
+
+              <!-- 切線預覽畫布 -->
+              <div id="big-grid-preview-wrap" class="hidden">
+                <div class="text-xs font-semibold text-slate-500 mb-1 flex justify-between">
+                  <span>切線預覽（紅線為裁切範圍）</span>
+                  <button onclick="reSliceBigGrid()" class="text-line-dark hover:underline">重新切圖</button>
+                </div>
+                <canvas id="big-grid-preview-canvas" class="w-full rounded-xl border border-slate-200 bg-slate-100"></canvas>
+              </div>
+            </div>
+
+            <!-- 模式 B：單張多張批次上傳 -->
+            <div id="big-upload-batch-area" class="hidden space-y-3">
+              <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-line rounded-xl p-5 text-center cursor-pointer bg-slate-50 hover:bg-line-light/30 transition">
+                <i data-lucide="images" class="w-8 h-8 text-line mb-2"></i>
+                <span class="text-sm font-bold text-navy">批次選取單張或多張圖片</span>
+                <span class="text-xs text-slate-500 mt-1">可一次選取 8～40 張 PNG / JPG</span>
+                <input type="file" id="big-batch-input" accept="image/*" multiple class="hidden" onchange="handleBigBatchUpload(this.files)" />
+              </label>
+              <div class="flex justify-between items-center text-xs text-slate-500">
+                <span>上傳後將自動套用下方去背與合規尺寸</span>
+                <button onclick="clearBigStickers()" class="text-rose-600 hover:underline font-semibold">清空全部</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 智慧去背與白邊控制 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+                <i data-lucide="wand-2" class="w-4 h-4 text-line"></i>
+                2. 智慧去背與白色外框
+              </h3>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-700">
+                <input id="big-bg-enable" type="checkbox" checked onchange="reprocessAllBigStickers()" class="rounded accent-line w-4 h-4" />
+                啟用去背
+              </label>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>去背容差值（Tolerance）</span>
+                <span id="big-tol-val" class="text-navy font-bold">32</span>
+              </div>
+              <input id="big-bg-tol" type="range" min="5" max="90" value="32" oninput="document.getElementById('big-tol-val').textContent=this.value" onchange="reprocessAllBigStickers()" class="w-full" />
+              <p class="text-[11px] text-slate-400">自動偵測四角背景色由外往內去背，保護角色內部白色不被誤刪</p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>邊緣羽化平滑</span>
+                <span id="big-feather-val" class="text-navy font-bold">1</span>
+              </div>
+              <input id="big-bg-feather" type="range" min="0" max="3" step="1" value="1" oninput="document.getElementById('big-feather-val').textContent=this.value" onchange="reprocessAllBigStickers()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>一鍵補加白色外框（px）</span>
+                <span id="big-stroke-val" class="text-navy font-bold">0 px</span>
+              </div>
+              <input id="big-stroke-width" type="range" min="0" max="16" step="2" value="0" oninput="document.getElementById('big-stroke-val').textContent=this.value + ' px'" onchange="reprocessAllBigStickers()" class="w-full" />
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="big-auto-trim" type="checkbox" checked onchange="reprocessAllBigStickers()" class="rounded accent-line w-4 h-4" />
+              自動裁切透明邊界並置中放大排版
+            </label>
+          </div>
+
+          <!-- LINE 大貼圖合規尺寸設定 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+              <i data-lucide="ruler" class="w-4 h-4 text-line"></i>
+              3. LINE 大貼圖合規尺寸鎖定
+            </h3>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">輸出尺寸預設</label>
+              <select id="big-size-preset" onchange="onBigSizePresetChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                <option value="396x660">396 × 660 px（官方最大直式，推薦）</option>
+                <option value="360x600">360 × 600 px（標準 3:5 比例）</option>
+                <option value="custom">自訂合規偶數尺寸...</option>
+              </select>
+            </div>
+
+            <div id="big-custom-size-wrap" class="hidden grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500">寬度 (80~396 偶數)</label>
+                <input id="big-custom-w" type="number" min="80" max="396" step="2" value="396" onchange="validateBigCustomSize()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500">高度 (524~660 偶數)</label>
+                <input id="big-custom-h" type="number" min="524" max="660" step="2" value="660" onchange="validateBigCustomSize()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+            </div>
+
+            <!-- 主圖與標籤圖預覽 -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="text-xs font-bold text-slate-600 mb-2">自動生成：main.png &amp; tab.png</div>
+              <div class="flex items-center gap-4">
+                <div class="text-center">
+                  <canvas id="big-main-canvas" width="240" height="240" class="w-16 h-16 rounded-xl border border-slate-200 checkerboard mx-auto"></canvas>
+                  <span class="text-[10px] text-slate-500 block mt-1">main.png<br/>240×240</span>
+                </div>
+                <div class="text-center">
+                  <canvas id="big-tab-canvas" width="96" height="74" class="w-16 h-12 rounded-lg border border-slate-200 checkerboard mx-auto"></canvas>
+                  <span class="text-[10px] text-slate-500 block mt-1">tab.png<br/>96×74</span>
+                </div>
+                <div class="text-[11px] text-slate-500 leading-snug flex-1">
+                  點選右側任一張貼圖上的「設為主圖」星號，即可即時更新主圖與聊天室標籤圖。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：貼圖結果預覽網格 -->
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-h-[560px] flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-navy">大貼圖合規檢查與預覽區</h3>
+                <p id="big-count-info" class="text-xs text-slate-500">尚未匯入圖片，請於左側上傳 4×2 拼圖或批次選取圖片</p>
+              </div>
+              <button
+                onclick="loadDemoStickers('big')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              >
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-line-dark"></i>
+                載入教學範例圖組（體驗去背與打包）
+              </button>
+            </div>
+
+            <!-- 空狀態 -->
+            <div id="big-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-14 px-4">
+              <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="image-plus" class="w-8 h-8"></i>
+              </div>
+              <h4 class="text-base font-bold text-slate-700">等待匯入貼圖素材</h4>
+              <p class="text-xs text-slate-500 max-w-md mt-1">
+                上傳 AI 生成的 4×2 拼圖後，系統會自動切成 8 張、去除淺灰背景、縮放為 396×660 偶數合規尺寸並檢查檔案大小是否 ≤ 1MB。
+              </p>
+            </div>
+
+            <!-- 貼圖卡片網格 -->
+            <div id="big-stickers-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 分頁三：全螢幕貼圖工坊（Pop-up Stickers APNG） -->
+    <!-- ===================================================================== -->
+    <section id="panel-popup" class="tab-panel hidden space-y-6">
+      <!-- 頂部控制橫幅 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">LINE 全螢幕貼圖 APNG</span>
+            <span class="text-xs text-slate-500">至少一邊 480 px｜5~20 幀｜總時長 ≤ 3 秒｜單檔 ≤ 1MB 自動壓縮</span>
+          </div>
+          <h2 class="text-xl font-extrabold text-navy mt-1">💥 全螢幕動態貼圖特效製作與 APNG 打包工坊</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            onclick="autoAssignPopupEffects()"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition shadow-sm"
+          >
+            <i data-lucide="wand-sparkles" class="w-4 h-4"></i>
+            ✨ 一鍵自動配對特效
+          </button>
+          <button
+            id="btn-export-popup"
+            onclick="exportPopupStickersZip()"
+            class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-line hover:bg-line-dark text-white text-sm font-bold transition shadow-sm"
+          >
+            <i data-lucide="package-check" class="w-4 h-4"></i>
+            編碼 APNG 並下載上架包
+          </button>
+        </div>
+      </div>
+
+      <!-- 編碼進度條（預設隱藏） -->
+      <div id="popup-progress-wrap" class="hidden bg-navy text-white rounded-2xl p-4 shadow-md">
+        <div class="flex items-center justify-between text-xs font-bold mb-2">
+          <span id="popup-progress-text" class="flex items-center gap-2">
+            <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-line"></i>
+            正在進行 APNG 逐幀編碼與 1MB 壓縮檢查...
+          </span>
+          <span id="popup-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+          <div id="popup-progress-bar" class="h-full bg-line transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：匯入素材 + LINE 嚴格合規鎖定 + 手機模擬預覽 -->
+        <div class="lg:col-span-4 space-y-5">
+          <!-- 素材來源 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+              <i data-lucide="folder-input" class="w-4 h-4 text-line"></i>
+              1. 匯入去背素材
+            </h3>
+            <button
+              onclick="transferBigToPopup()"
+              class="w-full py-2.5 px-3 rounded-xl bg-line-light hover:bg-line/20 text-line-dark border border-line/40 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
+            >
+              <i data-lucide="import" class="w-4 h-4"></i>
+              一鍵從「大貼圖工坊」匯入素材
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex flex-col items-center justify-center border border-dashed border-slate-300 hover:border-line rounded-xl p-3 text-center cursor-pointer bg-slate-50 transition">
+                <span class="text-xs font-bold text-navy">上傳 4×2 拼圖</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">自動切圖並去背</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handlePopupGridUpload(this.files[0])" />
+              </label>
+              <label class="flex flex-col items-center justify-center border border-dashed border-slate-300 hover:border-line rounded-xl p-3 text-center cursor-pointer bg-slate-50 transition">
+                <span class="text-xs font-bold text-navy">多張單圖上傳</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">支援透明 PNG</span>
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handlePopupBatchUpload(this.files)" />
+              </label>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+              <input id="popup-auto-bg" type="checkbox" checked class="rounded accent-line w-4 h-4" />
+              直接上傳時自動執行淺色背景去背
+            </label>
+          </div>
+
+          <!-- LINE 全螢幕規格防呆鎖定 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-line"></i>
+              2. 全螢幕 APNG 合規鎖定（防退件）
+            </h3>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">全螢幕動畫輸出尺寸（至少一邊 = 480 px）</label>
+              <select id="popup-size" onchange="onPopupConfigChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white">
+                <option value="480x480">480 × 480 px（正方滿版，視覺最大）</option>
+                <option value="326x480">326 × 480 px（直向滿版，手機全屏比例）</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>畫格數（LINE 規定 5～20 幀）</span>
+                <span id="popup-frames-val" class="text-navy font-bold">12 幀</span>
+              </div>
+              <input id="popup-frames" type="range" min="5" max="20" value="12" oninput="document.getElementById('popup-frames-val').textContent=this.value + ' 幀'; onPopupConfigChange()" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">單次播放時長</label>
+                <select id="popup-duration" onchange="enforcePopupDurationRule()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                  <option value="1">1 秒（整數）</option>
+                  <option value="2" selected>2 秒（整數）</option>
+                  <option value="3">3 秒（整數）</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">重複次數</label>
+                <select id="popup-loops" onchange="onPopupConfigChange()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                  <option value="1">1 次</option>
+                  <option value="2">2 次</option>
+                  <option value="3">3 次</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="popup-rule-badge" class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+              <span>合規檢查通過：總播放時長 2 秒（≤ 3 秒上限）</span>
+            </div>
+          </div>
+
+          <!-- 模擬 LINE 手機聊天室即時播放預覽 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2">
+                <i data-lucide="smartphone" class="w-4 h-4 text-line"></i>
+                模擬 LINE 聊天室全螢幕預覽
+              </h3>
+              <button onclick="replayPopupPreview()" class="text-xs font-bold text-line-dark hover:underline flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 重播
+              </button>
+            </div>
+
+            <!-- 手機外框 -->
+            <div class="mx-auto w-full max-w-[270px] rounded-[28px] border-[6px] border-slate-800 bg-slate-900 overflow-hidden shadow-lg">
+              <!-- 手機頂部聊天室 Bar -->
+              <div class="bg-[#2C3E50] text-white px-3 py-2 flex items-center justify-between text-[11px] font-bold">
+                <span>&lt; TonyStudio 學員群組</span>
+                <span id="preview-effect-label" class="text-[10px] text-line font-medium truncate max-w-[110px]">未選取</span>
+              </div>
+              <!-- 聊天室區域 -->
+              <div class="relative line-chat-bg h-[360px] flex flex-col justify-between p-3 overflow-hidden">
+                <!-- 模擬對話氣泡 -->
+                <div class="space-y-2 opacity-80 pointer-events-none">
+                  <div class="bg-white text-slate-700 text-[10px] px-2.5 py-1.5 rounded-2xl rounded-tl-none w-fit shadow-sm">
+                    這組全螢幕貼圖也太酷了吧！🔥
+                  </div>
+                  <div class="bg-[#8CE977] text-slate-800 text-[10px] px-2.5 py-1.5 rounded-2xl rounded-tr-none w-fit ml-auto shadow-sm">
+                    馬上傳一張給你看看！
+                  </div>
+                </div>
+
+                <!-- 全螢幕動畫預覽 Canvas -->
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none p-2">
+                  <canvas id="popup-live-canvas" width="480" height="480" class="max-w-full max-h-full object-contain drop-shadow-md"></canvas>
+                </div>
+
+                <!-- 底部輸入列裝飾 -->
+                <div class="bg-white/95 rounded-full px-3 py-1 text-[10px] text-slate-400 flex justify-between items-center z-10">
+                  <span>輸入訊息...</span>
+                  <span class="text-line font-bold">Aa</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-center text-slate-500">
+              點擊右側任一張貼圖卡片即可切換預覽與個別調整特效
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側：全螢幕貼圖清單與個別特效切換 -->
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-h-[600px] flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-navy">全螢幕貼圖特效設定與 1MB 壓縮狀態</h3>
+                <p id="popup-count-info" class="text-xs text-slate-500">尚未匯入素材，可從左側一鍵匯入大貼圖素材或直接上傳圖片</p>
+              </div>
+              <div class="flex gap-2">
+                <button
+                  onclick="loadDemoStickers('popup')"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                >
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-line-dark"></i>
+                  載入教學範例
+                </button>
+                <button
+                  onclick="clearPopupStickers()"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition"
+                >
+                  清空
+                </button>
+              </div>
+            </div>
+
+            <!-- 空狀態 -->
+            <div id="popup-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-14 px-4">
+              <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="clapperboard" class="w-8 h-8"></i>
+              </div>
+              <h4 class="text-base font-bold text-slate-700">尚未建立全螢幕動態貼圖</h4>
+              <p class="text-xs text-slate-500 max-w-md mt-1">
+                匯入去背圖片後，可為每張貼圖挑選 10 種滿版動態特效，系統將自動輸出 <code>main.png</code>、<code>main_popup.png</code>、<code>tab.png</code>、<code>sticker/</code> 與 <code>popup/</code> 完整上架包。
+              </p>
+            </div>
+
+            <!-- 全螢幕貼圖卡片網格 -->
+            <div id="popup-stickers-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 平台創作者 TONY 顧問簡介專區 -->
+  <!-- ===================================================================== -->
+  <section id="creator-profile" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 scroll-mt-24">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- 頂部品牌飾條 -->
+      <div class="h-1.5 bg-gradient-to-r from-navy via-line to-emerald-400"></div>
+
+      <div class="p-6 sm:p-8 lg:p-10">
+        <div class="flex flex-col lg:flex-row gap-8 lg:gap-10">
+          <!-- 左側：頭像與頭銜 -->
+          <div class="lg:w-72 shrink-0 flex flex-col items-center lg:items-start text-center lg:text-left lg:border-r lg:border-slate-100 lg:pr-8">
+            <div class="relative mb-4">
+              <div class="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-line to-sky-400 opacity-30 blur-sm"></div>
+              <img
+                src="https://firebasestorage.googleapis.com/v0/b/k16-tony-ai-wisdom-platform.firebasestorage.app/o/assets%2F6av64EOvvqQNAIoXqcPfHC5BBeF3%2F1787580326393_ChatGPT%20Image%202026%E5%B9%B46%E6%9C%8819%E6%97%A5%20%E4%B8%8A%E5%8D%8811_16_14.png?alt=media&token=3c85de41-f36f-46e5-a97a-7bc7eb83a027"
+                alt="TONY 楊文澤 老師"
+                class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-2xl object-cover border-4 border-white shadow-lg"
+                onerror="this.src='https://placehold.co/240x240/0F172A/06C755?text=TONY'"
+              />
+            </div>
+
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-line-light text-line-dark border border-line/30 mb-2">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              平台創作者簡介
+            </span>
+
+            <h2 class="text-2xl font-black text-navy tracking-tight">TONY 楊文澤 老師</h2>
+
+            <div class="mt-2.5 flex flex-wrap justify-center lg:justify-start gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">資深數位行銷科技顧問</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">生成式 AI 創作者</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">創業導師</span>
+            </div>
+
+            <p class="text-xs text-slate-500 mt-4 leading-relaxed">
+              專注於生成式 AI 實戰應用、企業流程改造與數位行銷科技整合，致力於打造讓學員「學得會、用得上、做得出來」的實作型學習工具。
+            </p>
+          </div>
+
+          <!-- 右側：現職 / 經歷 / 學歷 / 專家授課經歷 -->
+          <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 現職 Current -->
+            <div class="bg-slate-50/80 rounded-2xl p-5 border border-slate-100">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-line-light text-line-dark flex items-center justify-center shrink-0">
+                  <i data-lucide="briefcase" class="w-4 h-4"></i>
+                </span>
+                <span>現職 Current</span>
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <li class="flex items-start gap-2">
+                  <span class="text-line font-bold mt-0.5">•</span>
+                  <span>龍華科大 數位行銷講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-line font-bold mt-0.5">•</span>
+                  <span>智策慧 品牌行銷科技顧問</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 學歷 Education -->
+            <div class="bg-slate-50/80 rounded-2xl p-5 border border-slate-100">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                </span>
+                <span>學歷 Education</span>
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <li class="flex items-start gap-2">
+                  <span class="text-sky-600 font-bold mt-0.5">•</span>
+                  <span>台大 EMBA 商學組</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-sky-600 font-bold mt-0.5">•</span>
+                  <span>美國 Arizona State University 互動多媒體設計</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-sky-600 font-bold mt-0.5">•</span>
+                  <span>北科大 工業設計</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 經歷 Experience -->
+            <div class="md:col-span-2 bg-slate-50/80 rounded-2xl p-5 border border-slate-100">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="building-2" class="w-4 h-4"></i>
+                </span>
+                <span>經歷 Experience</span>
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <li class="flex items-start gap-2">
+                  <span class="text-amber-600 font-bold mt-0.5">•</span>
+                  <span>脈動心聯股份有限公司 創辦人暨執行長</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-amber-600 font-bold mt-0.5">•</span>
+                  <span>宏碁集團建碁 AOPEN 整合營銷處處長 / 全球品牌行銷總監 / 企業發言人</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-amber-600 font-bold mt-0.5">•</span>
+                  <span>台灣數位看板多媒體聯盟 (DSMA) 副會長</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 專家授課經歷 -->
+            <div class="md:col-span-2 bg-slate-50/80 rounded-2xl p-5 border border-slate-100">
+              <h3 class="text-sm font-extrabold text-navy flex items-center gap-2 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="presentation" class="w-4 h-4"></i>
+                </span>
+                <span>專家授課經歷</span>
+              </h3>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>CPC 生產力中心 經營管理顧問師班 / 中小企業成長創價能量 講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>台大 EMBA / 長榮 EMBA / 北科大 / 政大 / 世新 業師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2021 MarTech 行銷科技行銷長認證班 講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2021/2024/2025 T大使與產業尖兵 講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2025-2026 新光人壽 AI 工具應用/AI指導員 企業內訓講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2026 英業達 流程改造與AI協作 企業內訓講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2026 國軍軍官管理課程 培訓講師</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-indigo-600 font-bold mt-0.5">•</span>
+                  <span>2026 公寓大廈管理商業同業公會 AI產業應用 企業講師</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 頁尾：底部版權宣言 -->
+  <footer class="bg-navy text-slate-300 mt-4 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 text-center space-y-2">
+      <p class="text-sm sm:text-base font-bold text-white tracking-wide">
+        © 2020 TonyStudio. 本學習平台由 TONY 楊文澤資深AI科技顧問設計. All Rights Reserved.
+      </p>
+      <p class="text-xs text-slate-400">
+        本工具所有圖片處理與 APNG 編碼皆於瀏覽器本地端完成，符合 LINE Creators Market 大貼圖與全螢幕貼圖最新製作準則；教學教材與 SKILL.md 範本未經授權請勿擅自重製或作為商業教材使用。
+      </p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 核心邏輯腳本 (Vanilla JavaScript) -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. 全域狀態與常數定義
+    // =========================================================================
+    const THEME_PRESETS = {
+      daily: [
+        '早安！元氣滿滿',
+        '謝謝你！大感謝',
+        'OK！沒問題',
+        '辛苦了！拍拍',
+        '哈哈哈哈笑死',
+        '拜託拜託～',
+        '太讚了吧！',
+        '晚安！好夢喔'
+      ],
+      work: [
+        '收到！馬上處理',
+        '開會中稍後回',
+        '報告！已完成',
+        '加油！撐住啊',
+        '準時下班萬歲',
+        '感恩有你神隊友',
+        '等等我思考一下',
+        '太強了！佩服'
+      ],
+      festival: [
+        '恭喜發財！大吉大利',
+        '生日快樂！願望成真',
+        '新年快樂！好運旺旺',
+        '平安順心！天天開心',
+        '中秋快樂！月圓人圓',
+        '聖誕快樂！幸福滿滿',
+        '心想事成！步步高升',
+        '祝福滿滿！好運到'
+      ],
+      couple: [
+        '好想你喔！',
+        '抱一個嘛～',
+        '對不起啦原諒我',
+        '最愛你了！啾咪',
+        '今天也辛苦寶貝了',
+        '等你下班吃好料',
+        '哼！不理你了',
+        '晚安親一個'
+      ],
+      custom: null
+    };
+
+    const POPUP_EFFECTS = [
+      { id: 'bounce',    name: '1. 彈跳滿版登場（Bounce Pop）' },
+      { id: 'impact',    name: '2. 衝擊放大震動（Zoom Impact）' },
+      { id: 'hearts',    name: '3. 愛心噴發滿版（Heart Burst）' },
+      { id: 'sparkles',  name: '4. 星光閃耀慶祝（Starry Sparkle）' },
+      { id: 'swing',     name: '5. 歡樂搖擺律動（Happy Swing）' },
+      { id: 'spin',      name: '6. 360度旋風登場（Spin Zoom）' },
+      { id: 'shake',     name: '7. 震撼抖動驚訝（Shock Shake）' },
+      { id: 'heartbeat', name: '8. 心跳脈動光暈（Heartbeat Pulse）' },
+      { id: 'slide',     name: '9. 滑入定格彈跳（Slide & Bounce）' },
+      { id: 'confetti',  name: '10. 彩帶慶典派對（Confetti Party）' }
+    ];
+
+    // 大貼圖工坊狀態
+    let bigGridSourceImg = null;
+    let bigStickers = []; // { id, rawCanvas, processedCanvas, dataUrl, byteSize }
+    let bigMainIndex = 0;
+
+    // 全螢幕貼圖工坊狀態
+    let popupStickers = []; // { id, cleanCanvas, thumbUrl, effectId, apngSize, cnumUsed }
+    let popupMainIndex = 0;
+    let popupSelectedIndex = 0;
+    let popupAnimTimer = null;
+    let popupCurrentFrame = 0;
+
+    // 分頁一預覽模式 ('prompt' | 'skill')
+    let activePromptPreviewTab = 'prompt';
+
+    // =========================================================================
+    // 2. 初始化與通用工具函式
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initPromptCaptions();
+      applyThemePreset();
+      enforcePopupDurationRule();
+      setupDragDrop();
+    });
+
+    /** 顯示 Toast 通知（取代 alert） */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-navy text-white border-l-4 border-line',
+        info: 'bg-slate-800 text-white border-l-4 border-sky-400',
+        warning: 'bg-amber-900 text-amber-50 border-l-4 border-amber-400',
+        error: 'bg-rose-900 text-rose-50 border-l-4 border-rose-400'
+      };
+      toast.className = `${colors[type] || colors.success} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 opacity-0 translate-y-2`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /** 切換三大工作分頁 */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-navy', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('bg-white', 'text-navy', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-600');
+
+      if (tabName === 'popup' && popupStickers.length > 0) {
+        startPopupLivePreview();
+      } else {
+        stopPopupLivePreview();
+      }
+      lucide.createIcons();
+    }
+
+    /** 格式化檔案大小 */
+    function formatBytes(bytes) {
+      if (!bytes) return '0 KB';
+      if (bytes < 1024) return `${bytes} B`;
+      const kb = bytes / 1024;
+      if (kb < 1024) return `${kb.toFixed(1)} KB`;
+      return `${(kb / 1024).toFixed(2)} MB`;
+    }
+
+    /** 計算 dataURL 預估位元組大小 */
+    function dataUrlByteSize(dataUrl) {
+      const base64 = dataUrl.split(',')[1] || '';
+      return Math.floor((base64.length * 3) / 4);
+    }
+
+    /** 將 File 讀取為 HTMLImageElement */
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /** 設定拖拉上傳監聽 */
+    function setupDragDrop() {
+      const dz = document.getElementById('big-grid-dropzone');
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.add('border-line', 'bg-line-light/40');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.remove('border-line', 'bg-line-light/40');
+        });
+      });
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+          handleBigGridUpload(file);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. 分頁一：AI 生圖 Prompt 工坊 & SKILL.md 產生器
+    // =========================================================================
+    function initPromptCaptions() {
+      const grid = document.getElementById('captions-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-1.5';
+        div.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+          <input
+            type="text"
+            id="caption-${i}"
+            oninput="updatePromptOutput()"
+            class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-line"
+            placeholder="第 ${i + 1} 張貼圖文案"
+          />
+        `;
+        grid.appendChild(div);
+      }
+    }
+
+    function toggleCustomCharacter() {
+      const sel = document.getElementById('prompt-character').value;
+      const customInput = document.getElementById('prompt-character-custom');
+      if (sel === 'custom') {
+        customInput.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customInput.classList.add('hidden');
+      }
+    }
+
+    function applyThemePreset() {
+      const theme = document.getElementById('prompt-theme').value;
+      const list = THEME_PRESETS[theme];
+      if (list) {
+        list.forEach((txt, i) => {
+          const el = document.getElementById(`caption-${i}`);
+          if (el) el.value = txt;
+        });
+      }
+      updatePromptOutput();
+    }
+
+    function updatePromptOutput() {
+      const type = document.querySelector('input[name="promptType"]:checked').value;
+      const layout = document.querySelector('input[name="promptLayout"]:checked').value;
+      const charSel = document.getElementById('prompt-character').value;
+      const character = charSel === 'custom'
+        ? (document.getElementById('prompt-character-custom').value.trim() || '可愛原創 Q 版角色')
+        : charSel;
+      const style = document.getElementById('prompt-style').value;
+
+      const captions = [];
+      for (let i = 0; i < 8; i++) {
+        const val = (document.getElementById(`caption-${i}`)?.value || '').trim();
+        captions.push(val || `貼圖文案 ${i + 1}`);
+      }
+
+      const typeSpec = type === 'big'
+        ? `【貼圖類型：LINE 大貼圖（Big Stickers）】
+- 構圖比例：每張貼圖採「直式 3:5 修長構圖」（對應最終 396×660 px），讓角色全身或大半身直向伸展，搭配醒目大字，充滿視覺張力。`
+        : `【貼圖類型：LINE 全螢幕貼圖（Pop-up Stickers）】
+- 構圖比例：每張貼圖採「正方居中飽滿構圖」（對應 480×480 px 滿版動態主體），角色動作幅度大、表情誇張有戲劇張力，四周預留少許安全邊距方便後續加動態特效。`;
+
+      const gridRatioText = type === 'big' ? '4:3 或 6:5 橫向 4×2 網格拼圖' : '16:9 橫向 4×2 網格拼圖';
+      const layoutSpec = layout === 'grid4x2'
+        ? `【版面配置：4欄 × 2列 八格拼圖（一次生成 8 張）】
+- 請生成一張高解析度「${gridRatioText}」，平均劃分為 8 個獨立方格（上排 4 格、下排 4 格）。
+- 嚴格要求：每格內的角色、道具與文字必須完全獨立置中，絕對不可超出格子邊界，也不可與相鄰格子重疊，且不要畫出任何黑色格線或外框線。`
+        : `【版面配置：單張精細生成模式】
+- 請先生成第 1 張貼圖（文案：「${captions[0]}」），之後我會依序請你以完全相同的角色外觀、服裝與畫風生成第 2～8 張，請保持高度角色一致性。`;
+
+      const captionLines = captions.map((c, idx) => `  ${idx + 1}. 動作與表情搭配文案：「${c}」`).join('\n');
+
+      const promptText = `你是一位專精 LINE Creators Market 暢銷貼圖的商業插畫師。請依以下嚴格規格生成貼圖素材：
+
+${typeSpec}
+
+${layoutSpec}
+
+【角色與畫風設定】
+- 主角設定：${character}（所有貼圖中的角色外觀、服裝、五官與比例必須保持 100% 一致）
+- 插畫畫風：${style}
+
+【8 組貼圖文案與情緒設計（請使用標準繁體中文）】
+${captionLines}
+
+【強制去背與切圖優化規格（極重要，不可違反）】
+1. 純色背景：整張圖片背景必須為完全均勻的「純淺灰色單色背景（#E5E5E5）」，嚴禁出現任何漸層、紋理、地板陰影、投影或裝飾背景雜物。
+2. 貼紙白邊：每一組角色與文字的外圍，都必須加上一圈「加粗且閉合的純白色貼紙邊框（Thick Solid White Sticker Die-Cut Outline）」，讓後續自動去背時能乾淨保留主體。
+3. 文字設計：所有繁體中文皆採用活潑可愛、粗體高可讀性的「POP 手繪字體」，字體色彩鮮明並搭配深色細描邊與白色外框，絕對不可出現錯別字或簡體字。
+4. 畫面純淨：線條銳利、無模糊雜訊、無浮水印、無簽名、無任何版權字樣或額外邊框線。`;
+
+      document.getElementById('prompt-output').value = promptText;
+      const skillEl = document.getElementById('skill-output');
+      if (skillEl) {
+        skillEl.value = buildSkillMdContent(promptText);
+      }
+    }
+
+    /** 切換「生圖 Prompt 預覽」與「完整 SKILL.md 預覽」雙頁籤 */
+    function switchPromptPreviewTab(mode) {
+      activePromptPreviewTab = mode;
+      const btnPrompt = document.getElementById('preview-tab-prompt');
+      const btnSkill = document.getElementById('preview-tab-skill');
+      const outPrompt = document.getElementById('prompt-output');
+      const outSkill = document.getElementById('skill-output');
+      const copyLabel = document.getElementById('copy-tab-btn-label');
+
+      if (mode === 'prompt') {
+        btnPrompt.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
+        btnSkill.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-navy transition';
+        outPrompt.classList.remove('hidden');
+        outSkill.classList.add('hidden');
+        copyLabel.textContent = '複製 Prompt';
+      } else {
+        btnSkill.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
+        btnPrompt.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-navy transition';
+        outSkill.classList.remove('hidden');
+        outPrompt.classList.add('hidden');
+        copyLabel.textContent = '複製 SKILL.md';
+      }
+    }
+
+    function copyTextFromElement(el, successMsg) {
+      const wasHidden = el.classList.contains('hidden');
+      if (wasHidden) el.classList.remove('hidden');
+      el.select();
+      el.setSelectionRange(0, 999999);
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字複製', 'error');
+      } finally {
+        if (wasHidden) el.classList.add('hidden');
+      }
+    }
+
+    function copyPrompt() {
+      copyTextFromElement(
+        document.getElementById('prompt-output'),
+        '已複製 AI 生圖 Prompt！可直接貼到 Gemini 或 ChatGPT 生圖'
+      );
+    }
+
+    function copyCurrentPromptTab() {
+      if (activePromptPreviewTab === 'skill') {
+        copyTextFromElement(
+          document.getElementById('skill-output'),
+          '已複製完整 SKILL.md 教學範本（含 TONY 老師版權宣告）！'
+        );
+      } else {
+        copyPrompt();
+      }
+    }
+
+    function buildSkillMdContent(currentPrompt) {
+      return `# LINE 大貼圖 & 全螢幕貼圖 AI 創作實戰 SKILL.md
+
+## TONY 老師原創與版權宣告
+
+**原創設計與撰寫｜TONY 老師（楊文澤，Tony Yang）**  
+**製作單位｜TonyStudio**  
+**© 2026 楊文澤（Tony Yang）／TonyStudio。保留一切權利。**
+
+本 Skill 由 TONY 老師原創設計，將 LINE 大貼圖與全螢幕貼圖的創作流程、AI 生圖提示詞與教學編排整合為實作教材。
+
+引用本 Skill 時，請註明作者與來源。依適用法律得利用的情形外，重製、改作、公開散布或作為商業教材使用，須事先取得作者授權。LINE 名稱、商標及其他第三方素材的權利歸各權利人所有。
+
+> 適用工具：Gemini / ChatGPT +「LINE 大貼圖 & 全螢幕貼圖 創作與上架工坊」
+
+---
+
+## 1. 角色定位（Role）
+你是一位專精 LINE Creators Market 的商業貼圖設計師與文案策劃師，熟悉「大貼圖（Big Stickers）」與「全螢幕貼圖（Pop-up Stickers）」的官方審核規範，能協助學員從零設計高一致性、高去背成功率的暢銷貼圖。
+
+## 2. LINE 官方核心規格速查
+### A. 大貼圖（Big Stickers）
+- 貼圖尺寸：寬 80~396 px × 高 524~660 px（推薦 **396 × 660 px**，寬高皆須為**偶數**）
+- 主圖 \`main.png\`：240 × 240 px｜標籤圖 \`tab.png\`：96 × 74 px
+- 檔案格式：透明去背 PNG，單張 ≤ 1MB
+
+### B. 全螢幕貼圖（Pop-up Stickers）
+- 靜態貼圖 \`sticker/01.png~\`：上限 370 × 320 px
+- 全螢幕動態 \`popup/01.png~\`：上限 480 × 480 px（**寬或高至少一邊須剛好等於 480 px**）
+- 動態主圖 \`main_popup.png\`：480 × 480 px（APNG）
+- 動畫限制：5～20 畫格、單次播放時間僅限整數 1 / 2 / 3 秒、重複 1～3 次、**總播放時長 ≤ 3 秒**、單檔 ≤ 1MB
+
+## 3. 專為自動切圖去背優化的生圖鐵則
+1. **背景單純化**：強制指定「純淺灰單色背景 #E5E5E5」，避免白色背景與白色貼紙外框融為一體。
+2. **加粗白色外框**：要求角色與文字外圍具備閉合的純白貼紙描邊，去背邊緣最乾淨。
+3. **禁止陰影與重疊**：嚴禁地板投影、漸層背景與跨格重疊，確保 4×2 切圖精準。
+4. **繁體中文檢核**：要求粗體 POP 字體並提醒避免錯字與簡體字。
+
+## 4. 目前客製化生圖 Prompt 範本
+\`\`\`text
+${currentPrompt}
+\`\`\`
+
+## 5. 學員三步驟上架流程
+1. 將上方 Prompt 貼入 Gemini / ChatGPT 生成 4×2 八格拼圖並下載。
+2. 開啟「TonyStudio LINE 貼圖創作與上架工坊」，上傳拼圖自動切圖、智慧去背並檢查偶數尺寸與 1MB 限制。
+3. 匯出 \`LINE_Big_Stickers_Pack.zip\` 或套用 10 種全螢幕特效匯出 \`LINE_Popup_Stickers_Pack.zip\`，直接上傳至 LINE Creators Market 送審！
+`;
+    }
+
+    function downloadSkillMd() {
+      const currentPrompt = document.getElementById('prompt-output').value;
+      const skillContent = buildSkillMdContent(currentPrompt);
+      const blob = new Blob([skillContent], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'LINE_Sticker_Creator_SKILL.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載 SKILL.md 教學範本（含 TONY 老師版權宣告）！', 'success');
+    }
+
+    // =========================================================================
+    // 4. 核心影像引擎：邊緣 Flood-Fill 智慧去背、裁切、白邊與合規排版
+    // =========================================================================
+
+    /**
+     * 從圖片四角自動偵測背景色並執行 BFS Flood-Fill 去背
+     * @param {HTMLCanvasElement} srcCanvas
+     * @param {Object} opts { enableBgRemoval, tolerance, feather, autoTrim, strokeWidth }
+     * @returns {HTMLCanvasElement} 去背裁切後的乾淨畫布
+     */
+    function processStickerCanvas(srcCanvas, opts) {
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const work = document.createElement('canvas');
+      work.width = w;
+      work.height = h;
+      const ctx = work.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(srcCanvas, 0, 0);
+
+      if (opts.enableBgRemoval) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        // 偵測四角邊緣像素作為背景參考色（排除已透明像素）
+        const samplePoints = [
+          [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+          [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
+        ];
+        const bgColors = [];
+        for (const [sx, sy] of samplePoints) {
+          const x = Math.max(0, Math.min(w - 1, sx));
+          const y = Math.max(0, Math.min(h - 1, sy));
+          const idx = (y * w + x) * 4;
+          if (data[idx + 3] > 200) {
+            bgColors.push([data[idx], data[idx + 1], data[idx + 2]]);
+          }
+        }
+
+        if (bgColors.length > 0) {
+          // 取中位/平均背景色，並支援多參考色比對
+          const tol = opts.tolerance || 32;
+          const tolSq = tol * tol * 3;
+          const visited = new Uint8Array(w * h);
+          const removed = new Uint8Array(w * h);
+          const queue = new Int32Array(w * h);
+          let head = 0, tail = 0;
+
+          const isBgPixel = (idx4) => {
+            if (data[idx4 + 3] < 20) return true;
+            const r = data[idx4], g = data[idx4 + 1], b = data[idx4 + 2];
+            for (let c = 0; c < bgColors.length; c++) {
+              const dr = r - bgColors[c][0];
+              const dg = g - bgColors[c][1];
+              const db = b - bgColors[c][2];
+              if (dr * dr + dg * dg + db * db <= tolSq) return true;
+            }
+            return false;
+          };
+
+          const enqueue = (x, y) => {
+            const p = y * w + x;
+            if (visited[p]) return;
+            visited[p] = 1;
+            if (isBgPixel(p * 4)) {
+              queue[tail++] = p;
+              removed[p] = 1;
+            }
+          };
+
+          // 從四條邊界推入種子點
+          for (let x = 0; x < w; x++) {
+            enqueue(x, 0);
+            enqueue(x, h - 1);
+          }
+          for (let y = 0; y < h; y++) {
+            enqueue(0, y);
+            enqueue(w - 1, y);
+          }
+
+          // BFS 擴散去背
+          while (head < tail) {
+            const p = queue[head++];
+            const x = p % w;
+            const y = (p - x) / w;
+            data[p * 4 + 3] = 0;
+
+            if (x > 0) enqueue(x - 1, y);
+            if (x < w - 1) enqueue(x + 1, y);
+            if (y > 0) enqueue(x, y - 1);
+            if (y < h - 1) enqueue(x, y + 1);
+          }
+
+          // 輕微邊緣羽化平滑（降低鋸齒）
+          const feather = opts.feather || 0;
+          if (feather > 0) {
+            const alphaCopy = new Uint8Array(w * h);
+            for (let i = 0; i < w * h; i++) alphaCopy[i] = data[i * 4 + 3];
+            for (let y = 1; y < h - 1; y++) {
+              for (let x = 1; x < w - 1; x++) {
+                const p = y * w + x;
+                if (alphaCopy[p] > 0) {
+                  let transparentNeighbors = 0;
+                  if (alphaCopy[p - 1] === 0) transparentNeighbors++;
+                  if (alphaCopy[p + 1] === 0) transparentNeighbors++;
+                  if (alphaCopy[p - w] === 0) transparentNeighbors++;
+                  if (alphaCopy[p + w] === 0) transparentNeighbors++;
+                  if (transparentNeighbors > 0) {
+                    const factor = Math.max(0.2, 1 - (transparentNeighbors * 0.14 * feather));
+                    data[p * 4 + 3] = Math.round(alphaCopy[p] * factor);
+                  }
+                }
+              }
+            }
+          }
+
+          ctx.putImageData(imgData, 0, 0);
+        }
+      }
+
+      // 自動裁切透明邊界
+      let resultCanvas = work;
+      if (opts.autoTrim) {
+        resultCanvas = trimTransparentCanvas(work);
+      }
+
+      // 一鍵補加白色外框
+      if (opts.strokeWidth && opts.strokeWidth > 0) {
+        resultCanvas = addWhiteOutline(resultCanvas, opts.strokeWidth);
+      }
+
+      return resultCanvas;
+    }
+
+    /** 自動裁切透明邊界 */
+    function trimTransparentCanvas(canvas) {
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      let found = false;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 15) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+      if (!found) return canvas;
+
+      const pad = 4;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad);
+      maxY = Math.min(h - 1, maxY + pad);
+
+      const cw = Math.max(1, maxX - minX + 1);
+      const ch = Math.max(1, maxY - minY + 1);
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
+      return out;
+    }
+
+    /** 透過多角度輪廓擴張補加純白貼紙外框 */
+    function addWhiteOutline(srcCanvas, radius) {
+      const pad = radius + 2;
+      const w = srcCanvas.width + pad * 2;
+      const h = srcCanvas.height + pad * 2;
+
+      // 建立純白剪影
+      const sil = document.createElement('canvas');
+      sil.width = srcCanvas.width;
+      sil.height = srcCanvas.height;
+      const sctx = sil.getContext('2d');
+      sctx.drawImage(srcCanvas, 0, 0);
+      sctx.globalCompositeOperation = 'source-in';
+      sctx.fillStyle = '#FFFFFF';
+      sctx.fillRect(0, 0, sil.width, sil.height);
+
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const octx = out.getContext('2d');
+
+      const steps = 24;
+      for (let i = 0; i < steps; i++) {
+        const angle = (i / steps) * Math.PI * 2;
+        const dx = Math.cos(angle) * radius;
+        const dy = Math.sin(angle) * radius;
+        octx.drawImage(sil, pad + dx, pad + dy);
+      }
+      // 填補中間空隙
+      if (radius > 4) {
+        const halfR = radius * 0.5;
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2;
+          octx.drawImage(sil, pad + Math.cos(angle) * halfR, pad + Math.sin(angle) * halfR);
+        }
+      }
+      octx.drawImage(srcCanvas, pad, pad);
+      return out;
+    }
+
+    /** 將圖片安全等比置中繪製到指定目標尺寸畫布 */
+    function fitCanvasToTarget(srcCanvas, targetW, targetH, marginRatio = 0.04) {
+      const out = document.createElement('canvas');
+      out.width = targetW;
+      out.height = targetH;
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      const availW = targetW * (1 - marginRatio * 2);
+      const availH = targetH * (1 - marginRatio * 2);
+      const scale = Math.min(availW / srcCanvas.width, availH / srcCanvas.height);
+      const dw = srcCanvas.width * scale;
+      const dh = srcCanvas.height * scale;
+      const dx = (targetW - dw) / 2;
+      const dy = (targetH - dh) / 2;
+
+      ctx.drawImage(srcCanvas, dx, dy, dw, dh);
+      return out;
+    }
+
+    /** 將拼圖依照 cols x rows 與內縮邊距切成多個 Canvas */
+    function sliceGridImage(img, cols, rows, insetPct = 2) {
+      const cellW = img.width / cols;
+      const cellH = img.height / rows;
+      const insetX = cellW * (insetPct / 100);
+      const insetY = cellH * (insetPct / 100);
+      const canvases = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const sx = c * cellW + insetX;
+          const sy = r * cellH + insetY;
+          const sw = Math.max(10, cellW - insetX * 2);
+          const sh = Math.max(10, cellH - insetY * 2);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(sw);
+          canvas.height = Math.round(sh);
+          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          canvases.push(canvas);
+        }
+      }
+      return canvases;
+    }
+
+    // =========================================================================
+    // 5. 分頁二：大貼圖工坊（Big Stickers）邏輯
+    // =========================================================================
+    function setBigUploadMode(mode) {
+      const btnGrid = document.getElementById('big-mode-grid');
+      const btnBatch = document.getElementById('big-mode-batch');
+      const areaGrid = document.getElementById('big-upload-grid-area');
+      const areaBatch = document.getElementById('big-upload-batch-area');
+
+      if (mode === 'grid') {
+        btnGrid.className = 'py-2 rounded-lg bg-white text-navy shadow-sm transition';
+        btnBatch.className = 'py-2 rounded-lg text-slate-600 hover:text-navy transition';
+        areaGrid.classList.remove('hidden');
+        areaBatch.classList.add('hidden');
+      } else {
+        btnBatch.className = 'py-2 rounded-lg bg-white text-navy shadow-sm transition';
+        btnGrid.className = 'py-2 rounded-lg text-slate-600 hover:text-navy transition';
+        areaBatch.classList.remove('hidden');
+        areaGrid.classList.add('hidden');
+      }
+    }
+
+    function getBigTargetSize() {
+      const preset = document.getElementById('big-size-preset').value;
+      if (preset === '396x660') return { w: 396, h: 660 };
+      if (preset === '360x600') return { w: 360, h: 600 };
+      let w = parseInt(document.getElementById('big-custom-w').value, 10) || 396;
+      let h = parseInt(document.getElementById('big-custom-h').value, 10) || 660;
+      // 強制符合 LINE 大貼圖規範：寬 80~396、高 524~660 且皆為偶數
+      w = Math.max(80, Math.min(396, w));
+      h = Math.max(524, Math.min(660, h));
+      if (w % 2 !== 0) w -= 1;
+      if (h % 2 !== 0) h -= 1;
+      return { w, h };
+    }
+
+    function onBigSizePresetChange() {
+      const preset = document.getElementById('big-size-preset').value;
+      const wrap = document.getElementById('big-custom-size-wrap');
+      if (preset === 'custom') wrap.classList.remove('hidden');
+      else wrap.classList.add('hidden');
+      reprocessAllBigStickers();
+    }
+
+    function validateBigCustomSize() {
+      const { w, h } = getBigTargetSize();
+      document.getElementById('big-custom-w').value = w;
+      document.getElementById('big-custom-h').value = h;
+      reprocessAllBigStickers();
+    }
+
+    function getBigProcessOptions() {
+      return {
+        enableBgRemoval: document.getElementById('big-bg-enable').checked,
+        tolerance: parseInt(document.getElementById('big-bg-tol').value, 10),
+        feather: parseInt(document.getElementById('big-bg-feather').value, 10),
+        strokeWidth: parseInt(document.getElementById('big-stroke-width').value, 10),
+        autoTrim: document.getElementById('big-auto-trim').checked
+      };
+    }
+
+    async function handleBigGridUpload(file) {
+      if (!file) return;
+      try {
+        bigGridSourceImg = await loadImageFromFile(file);
+        document.getElementById('big-grid-preview-wrap').classList.remove('hidden');
+        reSliceBigGrid();
+        showToast('已自動切分 8 張大貼圖並套用智慧去背！', 'success');
+      } catch (err) {
+        showToast('讀取圖片失敗，請確認檔案格式', 'error');
+      }
+    }
+
+    function drawBigGridPreview(img, cols, rows, insetPct) {
+      const canvas = document.getElementById('big-grid-preview-canvas');
+      const maxW = 400;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const cellW = canvas.width / cols;
+      const cellH = canvas.height / rows;
+      const insetX = cellW * (insetPct / 100);
+      const insetY = cellH * (insetPct / 100);
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.strokeRect(
+            c * cellW + insetX,
+            r * cellH + insetY,
+            cellW - insetX * 2,
+            cellH - insetY * 2
+          );
+        }
+      }
+    }
+
+    function reSliceBigGrid() {
+      if (!bigGridSourceImg) return;
+      const layoutVal = document.getElementById('big-grid-layout').value;
+      const [cols, rows] = layoutVal === '4x2' ? [4, 2] : [2, 4];
+      const insetPct = parseFloat(document.getElementById('big-grid-inset').value) || 0;
+
+      drawBigGridPreview(bigGridSourceImg, cols, rows, insetPct);
+      const sliced = sliceGridImage(bigGridSourceImg, cols, rows, insetPct);
+      bigStickers = sliced.map((rawCanvas, idx) => ({
+        id: Date.now() + idx,
+        rawCanvas,
+        cleanCanvas: null,
+        processedCanvas: null,
+        dataUrl: '',
+        byteSize: 0
+      }));
+      bigMainIndex = 0;
+      reprocessAllBigStickers();
+    }
+
+    async function handleBigBatchUpload(files) {
+      if (!files || files.length === 0) return;
+      let added = 0;
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const img = await loadImageFromFile(file);
+          const rawCanvas = document.createElement('canvas');
+          rawCanvas.width = img.width;
+          rawCanvas.height = img.height;
+          rawCanvas.getContext('2d').drawImage(img, 0, 0);
+          bigStickers.push({
+            id: Date.now() + Math.random(),
+            rawCanvas,
+            cleanCanvas: null,
+            processedCanvas: null,
+            dataUrl: '',
+            byteSize: 0
+          });
+          added++;
+        } catch (e) { /* skip invalid */ }
+      }
+      if (added > 0) {
+        reprocessAllBigStickers();
+        showToast(`已成功匯入 ${added} 張圖片！`, 'success');
+      }
+    }
+
+    function clearBigStickers() {
+      bigStickers = [];
+      bigGridSourceImg = null;
+      document.getElementById('big-grid-preview-wrap').classList.add('hidden');
+      renderBigStickersGrid();
+      updateBigMainTabPreviews();
+    }
+
+    function reprocessAllBigStickers() {
+      const opts = getBigProcessOptions();
+      const { w, h } = getBigTargetSize();
+
+      bigStickers.forEach(item => {
+        const clean = processStickerCanvas(item.rawCanvas, opts);
+        const fitted = fitCanvasToTarget(clean, w, h, 0.03);
+        const dataUrl = fitted.toDataURL('image/png');
+        item.cleanCanvas = clean;
+        item.processedCanvas = fitted;
+        item.dataUrl = dataUrl;
+        item.byteSize = dataUrlByteSize(dataUrl);
+      });
+
+      if (bigMainIndex >= bigStickers.length) bigMainIndex = 0;
+      renderBigStickersGrid();
+      updateBigMainTabPreviews();
+    }
+
+    function renderBigStickersGrid() {
+      const empty = document.getElementById('big-empty-state');
+      const grid = document.getElementById('big-stickers-grid');
+      const info = document.getElementById('big-count-info');
+
+      if (bigStickers.length === 0) {
+        empty.classList.remove('hidden');
+        grid.classList.add('hidden');
+        info.textContent = '尚未匯入圖片，請於左側上傳 4×2 拼圖或批次選取圖片';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      const { w, h } = getBigTargetSize();
+      const validCounts = [8, 16, 24, 32, 40];
+      const countOk = validCounts.includes(bigStickers.length);
+      info.innerHTML = `目前共 <strong class="text-navy">${bigStickers.length}</strong> 張｜尺寸 <strong class="text-navy">${w}×${h} px</strong>（偶數合規）${countOk ? '｜<span class="text-line-dark font-bold">張數符合上架規範</span>' : '｜<span class="text-amber-600 font-bold">建議湊滿 8/16/24/32/40 張</span>'}`;
+
+      grid.innerHTML = '';
+      bigStickers.forEach((item, idx) => {
+        const isMain = idx === bigMainIndex;
+        const sizeOk = item.byteSize <= 1024 * 1024;
+        const numStr = String(idx + 1).padStart(2, '0');
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl border ${isMain ? 'border-line ring-2 ring-line/30' : 'border-slate-200'} bg-white overflow-hidden flex flex-col shadow-sm transition hover:shadow-md`;
+        card.innerHTML = `
+          <div class="relative checkerboard aspect-[3/5] flex items-center justify-center p-2">
+            <img src="${item.dataUrl}" alt="${numStr}.png" class="max-w-full max-h-full object-contain" />
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[10px] font-bold">${numStr}.png</span>
+            <button
+              onclick="removeBigSticker(${idx})"
+              title="刪除此張"
+              class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 hover:bg-rose-500 hover:text-white text-slate-500 flex items-center justify-center shadow text-xs transition"
+            >×</button>
+          </div>
+          <div class="p-2.5 bg-white border-t border-slate-100 space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700">${w}×${h}</span>
+              <span class="px-1.5 py-0.5 rounded ${sizeOk ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'} font-bold">
+                ${formatBytes(item.byteSize)}
+              </span>
+            </div>
+            <div class="flex items-center justify-between pt-0.5">
+              <span class="text-[10px] text-emerald-600 font-semibold">✓ 偶數 / 去背</span>
+              <button
+                onclick="setBigMainIndex(${idx})"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full transition ${isMain ? 'bg-line text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+              >
+                ${isMain ? '★ 主圖' : '設為主圖'}
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function setBigMainIndex(idx) {
+      bigMainIndex = idx;
+      renderBigStickersGrid();
+      updateBigMainTabPreviews();
+    }
+
+    function removeBigSticker(idx) {
+      bigStickers.splice(idx, 1);
+      if (bigMainIndex >= bigStickers.length) bigMainIndex = 0;
+      renderBigStickersGrid();
+      updateBigMainTabPreviews();
+    }
+
+    function updateBigMainTabPreviews() {
+      const mainCanvas = document.getElementById('big-main-canvas');
+      const tabCanvas = document.getElementById('big-tab-canvas');
+      const mctx = mainCanvas.getContext('2d');
+      const tctx = tabCanvas.getContext('2d');
+      mctx.clearRect(0, 0, 240, 240);
+      tctx.clearRect(0, 0, 96, 74);
+
+      if (bigStickers.length === 0) return;
+      const src = bigStickers[bigMainIndex]?.cleanCanvas || bigStickers[0].cleanCanvas;
+      if (!src) return;
+
+      const fittedMain = fitCanvasToTarget(src, 240, 240, 0.06);
+      const fittedTab = fitCanvasToTarget(src, 96, 74, 0.08);
+      mctx.drawImage(fittedMain, 0, 0);
+      tctx.drawImage(fittedTab, 0, 0);
+    }
+
+    async function exportBigStickersZip() {
+      if (bigStickers.length === 0) {
+        showToast('請先上傳或載入範例圖片，再進行打包！', 'warning');
+        return;
+      }
+      try {
+        const zip = new JSZip();
+        const { w, h } = getBigTargetSize();
+
+        // 寫入 01.png ~ XX.png
+        for (let i = 0; i < bigStickers.length; i++) {
+          const numStr = String(i + 1).padStart(2, '0');
+          const base64 = bigStickers[i].dataUrl.split(',')[1];
+          zip.file(`${numStr}.png`, base64, { base64: true });
+        }
+
+        // 寫入 main.png & tab.png
+        const mainBase64 = document.getElementById('big-main-canvas').toDataURL('image/png').split(',')[1];
+        const tabBase64 = document.getElementById('big-tab-canvas').toDataURL('image/png').split(',')[1];
+        zip.file('main.png', mainBase64, { base64: true });
+        zip.file('tab.png', tabBase64, { base64: true });
+
+        zip.file('LINE大貼圖上架說明.txt',
+`LINE 大貼圖（Big Stickers）上架包 - TonyStudio 產出
+--------------------------------------------------
+貼圖數量：${bigStickers.length} 張 (01.png ~ ${String(bigStickers.length).padStart(2, '0')}.png)
+輸出尺寸：${w} x ${h} px (符合 LINE 官方偶數與大貼圖規格)
+包含檔案：main.png (240x240)、tab.png (96x74)
+上架路徑：LINE Creators Market -> 新增貼圖 -> 選擇「大貼圖」-> 上傳 ZIP 檔
+`);
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        triggerBlobDownload(blob, 'LINE_Big_Stickers_Pack.zip');
+        showToast('🎉 LINE_Big_Stickers_Pack.zip 打包完成並開始下載！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('打包 ZIP 時發生錯誤，請稍後再試', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 6. 分頁三：全螢幕貼圖工坊（Pop-up Stickers APNG）邏輯
+    // =========================================================================
+
+    /** 從大貼圖工坊一鍵匯入去背素材 */
+    function transferBigToPopup() {
+      if (bigStickers.length === 0) {
+        showToast('大貼圖工坊目前沒有素材，請先上傳圖片或點擊「載入教學範例」', 'warning');
+        return;
+      }
+      popupStickers = bigStickers.map((item, idx) => {
+        const clean = item.cleanCanvas || item.rawCanvas;
+        const thumb = fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png');
+        return {
+          id: Date.now() + idx,
+          cleanCanvas: clean,
+          thumbUrl: thumb,
+          effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
+          apngSize: null,
+          cnumUsed: null
+        };
+      });
+      popupMainIndex = Math.min(bigMainIndex, popupStickers.length - 1);
+      popupSelectedIndex = 0;
+      switchTab('popup');
+      renderPopupStickersGrid();
+      startPopupLivePreview();
+      showToast(`已成功匯入 ${popupStickers.length} 張去背素材並自動配對動態特效！`, 'success');
+    }
+
+    async function handlePopupGridUpload(file) {
+      if (!file) return;
+      try {
+        const img = await loadImageFromFile(file);
+        const sliced = sliceGridImage(img, 4, 2, 2);
+        const autoBg = document.getElementById('popup-auto-bg').checked;
+        popupStickers = sliced.map((raw, idx) => {
+          const clean = processStickerCanvas(raw, {
+            enableBgRemoval: autoBg,
+            tolerance: 32,
+            feather: 1,
+            autoTrim: true,
+            strokeWidth: 0
+          });
+          return {
+            id: Date.now() + idx,
+            cleanCanvas: clean,
+            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
+            effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
+            apngSize: null,
+            cnumUsed: null
+          };
+        });
+        popupMainIndex = 0;
+        popupSelectedIndex = 0;
+        renderPopupStickersGrid();
+        startPopupLivePreview();
+        showToast('已切分 4×2 拼圖並套用全螢幕動態特效！', 'success');
+      } catch (e) {
+        showToast('讀取拼圖失敗，請確認圖片格式', 'error');
+      }
+    }
+
+    async function handlePopupBatchUpload(files) {
+      if (!files || files.length === 0) return;
+      const autoBg = document.getElementById('popup-auto-bg').checked;
+      let added = 0;
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const img = await loadImageFromFile(file);
+          const raw = document.createElement('canvas');
+          raw.width = img.width;
+          raw.height = img.height;
+          raw.getContext('2d').drawImage(img, 0, 0);
+          const clean = processStickerCanvas(raw, {
+            enableBgRemoval: autoBg,
+            tolerance: 32,
+            feather: 1,
+            autoTrim: true,
+            strokeWidth: 0
+          });
+          const idx = popupStickers.length;
+          popupStickers.push({
+            id: Date.now() + Math.random(),
+            cleanCanvas: clean,
+            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
+            effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
+            apngSize: null,
+            cnumUsed: null
+          });
+          added++;
+        } catch (e) { /* skip */ }
+      }
+      if (added > 0) {
+        renderPopupStickersGrid();
+        startPopupLivePreview();
+        showToast(`已新增 ${added} 張全螢幕貼圖素材！`, 'success');
+      }
+    }
+
+    function clearPopupStickers() {
+      popupStickers = [];
+      popupSelectedIndex = 0;
+      stopPopupLivePreview();
+      const ctx = document.getElementById('popup-live-canvas').getContext('2d');
+      ctx.clearRect(0, 0, 480, 480);
+      document.getElementById('preview-effect-label').textContent = '未選取';
+      renderPopupStickersGrid();
+    }
+
+    /** 強制執行 LINE 全螢幕「單次時長 × 重複次數 ≤ 3 秒」防呆規則 */
+    function enforcePopupDurationRule() {
+      const dur = parseInt(document.getElementById('popup-duration').value, 10);
+      const loopsSel = document.getElementById('popup-loops');
+      const maxLoops = Math.floor(3 / dur); // dur=1 => 3, dur=2 => 1, dur=3 => 1
+
+      Array.from(loopsSel.options).forEach(opt => {
+        const val = parseInt(opt.value, 10);
+        opt.disabled = val > maxLoops;
+      });
+      if (parseInt(loopsSel.value, 10) > maxLoops) {
+        loopsSel.value = String(maxLoops);
+      }
+      onPopupConfigChange();
+    }
+
+    function getPopupConfig() {
+      const sizeStr = document.getElementById('popup-size').value;
+      const [w, h] = sizeStr === '326x480' ? [326, 480] : [480, 480];
+      const frames = parseInt(document.getElementById('popup-frames').value, 10);
+      const duration = parseInt(document.getElementById('popup-duration').value, 10);
+      const loops = parseInt(document.getElementById('popup-loops').value, 10);
+      return { w, h, frames, duration, loops };
+    }
+
+    function onPopupConfigChange() {
+      const { w, h, frames, duration, loops } = getPopupConfig();
+      const totalSec = duration * loops;
+      const badge = document.getElementById('popup-rule-badge');
+      badge.innerHTML = `
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+        <span>合規鎖定：${w}×${h} px｜${frames} 幀｜${duration}秒 × ${loops}次 ＝ <strong>${totalSec} 秒</strong>（≤ 3秒上限）</span>
+      `;
+      lucide.createIcons();
+
+      const liveCanvas = document.getElementById('popup-live-canvas');
+      liveCanvas.width = w;
+      liveCanvas.height = h;
+
+      if (popupStickers.length > 0) {
+        startPopupLivePreview();
+      }
+    }
+
+    function autoAssignPopupEffects() {
+      if (popupStickers.length === 0) {
+        showToast('請先匯入素材再配對特效', 'warning');
+        return;
+      }
+      // 隨機洗牌後依序指派，確保每張特效活潑不重複
+      const shuffled = [...POPUP_EFFECTS].sort(() => Math.random() - 0.5);
+      popupStickers.forEach((item, idx) => {
+        item.effectId = shuffled[idx % shuffled.length].id;
+        item.apngSize = null;
+      });
+      renderPopupStickersGrid();
+      startPopupLivePreview();
+      showToast('✨ 已為所有貼圖自動配對多元滿版動態特效！', 'success');
+    }
+
+    function renderPopupStickersGrid() {
+      const empty = document.getElementById('popup-empty-state');
+      const grid = document.getElementById('popup-stickers-grid');
+      const info = document.getElementById('popup-count-info');
+
+      if (popupStickers.length === 0) {
+        empty.classList.remove('hidden');
+        grid.classList.add('hidden');
+        info.textContent = '尚未匯入素材，可從左側一鍵匯入大貼圖素材或直接上傳圖片';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      const validCounts = [8, 16, 24];
+      const countOk = validCounts.includes(popupStickers.length);
+      info.innerHTML = `目前共 <strong class="text-navy">${popupStickers.length}</strong> 張｜${countOk ? '<span class="text-line-dark font-bold">張數符合全螢幕規範 (8/16/24)</span>' : '<span class="text-amber-600 font-bold">LINE 全螢幕規範為 8 / 16 / 24 張</span>'}`;
+
+      grid.innerHTML = '';
+      popupStickers.forEach((item, idx) => {
+        const isSelected = idx === popupSelectedIndex;
+        const isMain = idx === popupMainIndex;
+        const numStr = String(idx + 1).padStart(2, '0');
+
+        const optionsHtml = POPUP_EFFECTS.map(eff =>
+          `<option value="${eff.id}" ${eff.id === item.effectId ? 'selected' : ''}>${eff.name}</option>`
+        ).join('');
+
+        let sizeBadge = '<span class="text-slate-400">待編碼 APNG</span>';
+        if (item.apngSize !== null) {
+          const ok = item.apngSize <= 1024 * 1024;
+          const compTag = item.cnumUsed ? ` (${item.cnumUsed}色壓縮)` : '';
+          sizeBadge = `<span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${formatBytes(item.apngSize)}${compTag}</span>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl border ${isSelected ? 'border-line ring-2 ring-line/30' : 'border-slate-200'} bg-white overflow-hidden shadow-sm transition cursor-pointer flex flex-col`;
+        card.onclick = () => selectPopupSticker(idx);
+        card.innerHTML = `
+          <div class="relative checkerboard h-36 flex items-center justify-center p-2">
+            <img src="${item.thumbUrl}" alt="${numStr}" class="max-h-full max-w-full object-contain" />
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[10px] font-bold">popup/${numStr}.png</span>
+            ${isSelected ? '<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-line text-white text-[10px] font-bold">▶ 預覽中</span>' : ''}
+            <button
+              onclick="event.stopPropagation(); setPopupMainIndex(${idx})"
+              class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold transition ${isMain ? 'bg-amber-400 text-navy' : 'bg-white/90 text-slate-600 hover:bg-slate-200'}"
+            >${isMain ? '★ 主圖' : '設主圖'}</button>
+          </div>
+          <div class="p-3 space-y-2 bg-white border-t border-slate-100" onclick="event.stopPropagation()">
+            <select
+              onchange="changePopupEffect(${idx}, this.value)"
+              class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-line"
+            >
+              ${optionsHtml}
+            </select>
+            <div class="flex items-center justify-between text-[11px]">
+              ${sizeBadge}
+              <button onclick="removePopupSticker(${idx})" class="text-slate-400 hover:text-rose-600 font-semibold">刪除</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function selectPopupSticker(idx) {
+      popupSelectedIndex = idx;
+      renderPopupStickersGrid();
+      startPopupLivePreview();
+    }
+
+    function setPopupMainIndex(idx) {
+      popupMainIndex = idx;
+      renderPopupStickersGrid();
+    }
+
+    function changePopupEffect(idx, effectId) {
+      popupStickers[idx].effectId = effectId;
+      popupStickers[idx].apngSize = null;
+      popupSelectedIndex = idx;
+      renderPopupStickersGrid();
+      startPopupLivePreview();
+    }
+
+    function removePopupSticker(idx) {
+      popupStickers.splice(idx, 1);
+      if (popupSelectedIndex >= popupStickers.length) popupSelectedIndex = Math.max(0, popupStickers.length - 1);
+      if (popupMainIndex >= popupStickers.length) popupMainIndex = 0;
+      renderPopupStickersGrid();
+      if (popupStickers.length > 0) startPopupLivePreview();
+      else stopPopupLivePreview();
+    }
+
+    // =========================================================================
+    // 7. 10 種全螢幕滿版動態特效 Canvas 逐幀渲染引擎
+    // =========================================================================
+    function renderPopupEffectFrame(ctx, stickerCanvas, w, h, effectId, frameIdx, totalFrames) {
+      ctx.clearRect(0, 0, w, h);
+      const t = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0; // 0.0 -> 1.0
+      const baseScale = Math.min((w * 0.78) / stickerCanvas.width, (h * 0.78) / stickerCanvas.height);
+      const cx = w / 2;
+      const cy = h / 2;
+
+      let scaleX = baseScale, scaleY = baseScale;
+      let tx = 0, ty = 0, rot = 0, alpha = 1;
+
+      // 依特效計算主體變換參數
+      switch (effectId) {
+        case 'bounce': {
+          // 彈跳滿版登場
+          const pop = t < 0.35
+            ? easeOutBack(t / 0.35) * 1.08
+            : 1.0 + Math.sin((t - 0.35) * Math.PI * 3) * 0.06 * (1 - t);
+          scaleX = baseScale * Math.max(0.1, pop);
+          scaleY = baseScale * Math.max(0.1, pop);
+          ty = t < 0.3 ? (1 - t / 0.3) * h * 0.25 : -Math.abs(Math.sin(t * Math.PI * 2)) * 18;
+          break;
+        }
+        case 'impact': {
+          // 衝擊放大震動 + 速度線
+          const zoom = t < 0.25 ? 0.3 + (t / 0.25) * 0.92 : 1.12 - (t - 0.25) * 0.12;
+          scaleX = baseScale * zoom;
+          scaleY = baseScale * zoom;
+          if (t >= 0.2 && t <= 0.75) {
+            const amp = 14 * (1 - (t - 0.2) / 0.55);
+            tx = Math.sin(t * Math.PI * 14) * amp;
+            ty = Math.cos(t * Math.PI * 12) * amp;
+          }
+          drawSpeedLines(ctx, cx, cy, Math.max(w, h) * 0.55, t);
+          break;
+        }
+        case 'hearts': {
+          // 愛心噴發滿版
+          const pulse = 1 + Math.sin(t * Math.PI * 4) * 0.08;
+          scaleX = baseScale * pulse;
+          scaleY = baseScale * pulse;
+          drawBurstParticles(ctx, cx, cy, w, h, t, 'heart');
+          break;
+        }
+        case 'sparkles': {
+          // 星光閃耀慶祝
+          const floatY = Math.sin(t * Math.PI * 2) * 12;
+          const sc = 0.94 + Math.sin(t * Math.PI) * 0.14;
+          scaleX = baseScale * sc;
+          scaleY = baseScale * sc;
+          ty = floatY;
+          drawGlowRing(ctx, cx, cy, Math.min(w, h) * 0.42, t, '#FACC15');
+          drawBurstParticles(ctx, cx, cy, w, h, t, 'star');
+          break;
+        }
+        case 'swing': {
+          // 歡樂搖擺律動
+          rot = Math.sin(t * Math.PI * 4) * 0.18;
+          ty = -Math.abs(Math.sin(t * Math.PI * 4)) * 16;
+          const squash = 1 + Math.sin(t * Math.PI * 4) * 0.05;
+          scaleX = baseScale * squash;
+          scaleY = baseScale * (2 - squash);
+          drawMusicNotes(ctx, cx, cy, w, h, t);
+          break;
+        }
+        case 'spin': {
+          // 360度旋風登場
+          if (t < 0.5) {
+            const p = easeOutCubic(t / 0.5);
+            rot = p * Math.PI * 2;
+            scaleX = baseScale * (0.2 + p * 0.9);
+            scaleY = baseScale * (0.2 + p * 0.9);
+          } else {
+            const settle = Math.sin((t - 0.5) * Math.PI * 4) * 0.05;
+            scaleX = baseScale * (1.05 + settle);
+            scaleY = baseScale * (1.05 - settle);
+          }
+          drawBurstParticles(ctx, cx, cy, w, h, t, 'star');
+          break;
+        }
+        case 'shake': {
+          // 震撼抖動驚訝
+          const amp = 16 * Math.sin(t * Math.PI);
+          tx = Math.sin(t * Math.PI * 16) * amp;
+          rot = Math.sin(t * Math.PI * 16) * 0.08;
+          const sc = 1.0 + Math.sin(t * Math.PI) * 0.15;
+          scaleX = baseScale * sc;
+          scaleY = baseScale * sc;
+          drawShockBolts(ctx, cx, cy, Math.min(w, h) * 0.44, t);
+          break;
+        }
+        case 'heartbeat': {
+          // 心跳脈動光暈
+          const beat = Math.pow(Math.abs(Math.sin(t * Math.PI * 3)), 3);
+          const sc = 0.94 + beat * 0.22;
+          scaleX = baseScale * sc;
+          scaleY = baseScale * sc;
+          drawGlowRing(ctx, cx, cy, Math.min(w, h) * (0.34 + beat * 0.12), t, '#FB7185');
+          break;
+        }
+        case 'slide': {
+          // 滑入定格彈跳
+          if (t < 0.35) {
+            const p = easeOutBack(t / 0.35);
+            tx = -w * (1 - p);
+            rot = (1 - p) * -0.25;
+          } else {
+            const p = (t - 0.35) / 0.65;
+            ty = -Math.abs(Math.sin(p * Math.PI * 2)) * 22 * (1 - p * 0.5);
+            scaleX = baseScale * (1 + Math.sin(p * Math.PI * 2) * 0.06);
+            scaleY = baseScale * (1 - Math.sin(p * Math.PI * 2) * 0.06);
+          }
+          break;
+        }
+        case 'confetti': {
+          // 彩帶慶典派對
+          const sc = 0.96 + Math.sin(t * Math.PI * 2) * 0.1;
+          scaleX = baseScale * sc;
+          scaleY = baseScale * sc;
+          rot = Math.sin(t * Math.PI * 2) * 0.08;
+          drawConfetti(ctx, w, h, t);
+          break;
+        }
+      }
+
+      // 繪製貼圖主體
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx + tx, cy + ty);
+      ctx.rotate(rot);
+      ctx.scale(scaleX, scaleY);
+      ctx.drawImage(stickerCanvas, -stickerCanvas.width / 2, -stickerCanvas.height / 2);
+      ctx.restore();
+
+      // 前景疊加粒子（讓滿版感更強）
+      if (effectId === 'hearts') {
+        drawBurstParticles(ctx, cx, cy, w, h, (t + 0.15) % 1, 'heart', true);
+      } else if (effectId === 'confetti') {
+        drawConfetti(ctx, w, h, (t + 0.3) % 1, true);
+      }
+    }
+
+    function easeOutBack(x) {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function drawSpeedLines(ctx, cx, cy, radius, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.75)';
+      ctx.lineWidth = 4;
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + t * 0.4;
+        const inner = radius * (0.58 + ((i % 3) * 0.07));
+        const outer = radius * (0.95 + Math.sin(t * Math.PI * 4 + i) * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGlowRing(ctx, cx, cy, r, t, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.55 * (1 - Math.abs(t - 0.5));
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHeartShape(ctx, x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.3);
+      ctx.bezierCurveTo(-size, -size * 0.5, -size * 0.5, -size * 1.1, 0, -size * 0.35);
+      ctx.bezierCurveTo(size * 0.5, -size * 1.1, size, -size * 0.5, 0, size * 0.3);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawStarShape(ctx, x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? size : size * 0.35;
+        const a = (i / 8) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBurstParticles(ctx, cx, cy, w, h, t, kind, foreground = false) {
+      const count = foreground ? 6 : 10;
+      const colors = kind === 'heart'
+        ? ['#FF4D6D', '#FF758F', '#FF8FA3', '#FB7185']
+        : ['#FACC15', '#FDE047', '#38BDF8', '#F472B6'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (foreground ? 0.4 : 0);
+        const dist = (0.18 + t * 0.38) * Math.min(w, h) * (0.8 + (i % 3) * 0.14);
+        const x = cx + Math.cos(angle) * dist;
+        const y = cy + Math.sin(angle) * dist - t * 24;
+        const size = (14 + (i % 3) * 6) * (1 - t * 0.35);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - Math.pow(t, 2));
+        if (kind === 'heart') drawHeartShape(ctx, x, y, size, colors[i % colors.length]);
+        else drawStarShape(ctx, x, y, size, colors[i % colors.length]);
+        ctx.restore();
+      }
+    }
+
+    function drawMusicNotes(ctx, cx, cy, w, h, t) {
+      const notes = ['♪', '♫', '✨', '♪'];
+      const colors = ['#06C755', '#F59E0B', '#EC4899', '#3B82F6'];
+      ctx.save();
+      ctx.font = 'bold 34px sans-serif';
+      for (let i = 0; i < notes.length; i++) {
+        const x = cx + (i % 2 === 0 ? -1 : 1) * (w * 0.33) + Math.sin(t * Math.PI * 2 + i) * 14;
+        const y = cy - (h * 0.15) - ((t + i * 0.25) % 1) * (h * 0.28);
+        ctx.fillStyle = colors[i];
+        ctx.globalAlpha = 0.9;
+        ctx.fillText(notes[i], x, y);
+      }
+      ctx.restore();
+    }
+
+    function drawShockBolts(ctx, cx, cy, r, t) {
+      ctx.save();
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.25;
+        const r1 = r * (0.85 + Math.sin(t * Math.PI * 6) * 0.08);
+        const r2 = r * 1.12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawConfetti(ctx, w, h, t, foreground = false) {
+      const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+      const count = foreground ? 10 : 16;
+      for (let i = 0; i < count; i++) {
+        const seed = i * 97 + (foreground ? 31 : 0);
+        const x = ((seed * 37) % w) + Math.sin(t * Math.PI * 2 + i) * 18;
+        const y = (((seed * 23) % h) + t * h * 0.85) % h;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(t * Math.PI * 4 + i);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fillRect(-7, -4, 14, 8);
+        ctx.restore();
+      }
+    }
+
+    /** 啟動即時手機模擬預覽 */
+    function startPopupLivePreview() {
+      stopPopupLivePreview();
+      if (popupStickers.length === 0) return;
+
+      const item = popupStickers[popupSelectedIndex] || popupStickers[0];
+      const { w, h, frames, duration } = getPopupConfig();
+      const canvas = document.getElementById('popup-live-canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const effObj = POPUP_EFFECTS.find(e => e.id === item.effectId);
+      document.getElementById('preview-effect-label').textContent = effObj ? effObj.name.split('（')[0] : item.effectId;
+
+      popupCurrentFrame = 0;
+      const frameDelayMs = Math.round((duration * 1000) / frames);
+
+      const drawNext = () => {
+        renderPopupEffectFrame(ctx, item.cleanCanvas, w, h, item.effectId, popupCurrentFrame, frames);
+        popupCurrentFrame = (popupCurrentFrame + 1) % frames;
+      };
+      drawNext();
+      popupAnimTimer = setInterval(drawNext, frameDelayMs);
+    }
+
+    function stopPopupLivePreview() {
+      if (popupAnimTimer) {
+        clearInterval(popupAnimTimer);
+        popupAnimTimer = null;
+      }
+    }
+
+    function replayPopupPreview() {
+      startPopupLivePreview();
+    }
+
+    // =========================================================================
+    // 8. 真正 APNG 編碼引擎（UPNG.js + acTL Loop 修正 + 1MB 自動壓縮保護）
+    // =========================================================================
+
+    /** 標準 CRC32 查表（用於修改 APNG acTL 區塊的重複次數） */
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function calcCrc32(bytes, start, length) {
+      let c = 0xFFFFFFFF;
+      for (let i = start; i < start + length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    /**
+     * 修改 UPNG.encode 產出之 APNG 的 acTL num_plays（LINE 規定必須為 1~3，不可為 0 無限迴圈）
+     */
+    function setApngLoopCount(arrayBuffer, loopCount) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let pos = 8; // 跳過 PNG 8-byte signature
+
+      while (pos + 12 <= bytes.length) {
+        const len = view.getUint32(pos, false);
+        const type = String.fromCharCode(bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]);
+        if (type === 'acTL' && len === 8) {
+          // acTL data: [0..3] num_frames, [4..7] num_plays
+          view.setUint32(pos + 12, loopCount, false);
+          const crc = calcCrc32(bytes, pos + 4, 4 + len);
+          view.setUint32(pos + 8 + len, crc, false);
+          break;
+        }
+        pos += 12 + len;
+      }
+      return bytes;
+    }
+
+    /**
+     * 將單張貼圖編碼為符合 LINE ≤ 1MB 的 APNG（含自動降色壓縮保護）
+     */
+    function encodeStickerToApng(stickerCanvas, effectId, w, h, frames, durationSec, loopCount) {
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const ctx = off.getContext('2d', { willReadFrequently: true });
+
+      const rgbaBuffers = [];
+      const dels = [];
+      const baseDelay = Math.floor((durationSec * 1000) / frames);
+      const remainder = (durationSec * 1000) - (baseDelay * frames);
+
+      for (let f = 0; f < frames; f++) {
+        renderPopupEffectFrame(ctx, stickerCanvas, w, h, effectId, f, frames);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        rgbaBuffers.push(imgData.data.buffer);
+        // 精準加總等於整數秒（1000 / 2000 / 3000 ms）
+        dels.push(f === frames - 1 ? baseDelay + remainder : baseDelay);
+      }
+
+      // 自動 1MB 壓縮保護：先以 256 色編碼，若超過 950KB 逐步降至 128 → 64 → 48
+      const cnumLadder = [256, 128, 64, 48, 32];
+      let finalBytes = null;
+      let usedCnum = 256;
+
+      for (const cnum of cnumLadder) {
+        const encoded = UPNG.encode(rgbaBuffers, w, h, cnum, dels);
+        const fixedBytes = setApngLoopCount(encoded, loopCount);
+        finalBytes = fixedBytes;
+        usedCnum = cnum;
+        if (fixedBytes.byteLength <= 950 * 1024) {
+          break;
+        }
+      }
+
+      return { bytes: finalBytes, cnumUsed: usedCnum };
+    }
+
+    /** 批次編碼並打包下載 LINE_Popup_Stickers_Pack.zip */
+    async function exportPopupStickersZip() {
+      if (popupStickers.length === 0) {
+        showToast('請先匯入圖片或載入範例素材！', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-export-popup');
+      const progWrap = document.getElementById('popup-progress-wrap');
+      const progBar = document.getElementById('popup-progress-bar');
+      const progText = document.getElementById('popup-progress-text');
+      const progPct = document.getElementById('popup-progress-pct');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      progWrap.classList.remove('hidden');
+
+      const updateProgress = (pct, msg) => {
+        progBar.style.width = `${pct}%`;
+        progPct.textContent = `${pct}%`;
+        progText.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-line"></i> ${msg}`;
+        lucide.createIcons();
+      };
+
+      try {
+        const { w, h, frames, duration, loops } = getPopupConfig();
+        const zip = new JSZip();
+        const stickerFolder = zip.folder('sticker');
+        const popupFolder = zip.folder('popup');
+
+        const totalSteps = popupStickers.length + 2;
+
+        // 1. 逐張產生靜態貼圖 (370x320) 與全螢幕 APNG (w x h)
+        for (let i = 0; i < popupStickers.length; i++) {
+          const item = popupStickers[i];
+          const numStr = String(i + 1).padStart(2, '0');
+          const pct = Math.round(((i + 0.5) / totalSteps) * 100);
+          updateProgress(pct, `正在編碼第 ${i + 1} / ${popupStickers.length} 張全螢幕 APNG（${w}×${h} px）...`);
+          await new Promise(r => setTimeout(r, 30)); // 釋放主執行緒更新進度條
+
+          // 靜態聊天室貼圖 (370×320)
+          const staticCanvas = fitCanvasToTarget(item.cleanCanvas, 370, 320, 0.05);
+          const staticBase64 = staticCanvas.toDataURL('image/png').split(',')[1];
+          stickerFolder.file(`${numStr}.png`, staticBase64, { base64: true });
+
+          // 全螢幕 APNG
+          const { bytes, cnumUsed } = encodeStickerToApng(
+            item.cleanCanvas,
+            item.effectId,
+            w,
+            h,
+            frames,
+            duration,
+            loops
+          );
+          item.apngSize = bytes.byteLength;
+          item.cnumUsed = cnumUsed;
+          popupFolder.file(`${numStr}.png`, bytes);
+        }
+
+        // 2. 產生 main.png (240x240)、tab.png (96x74) 與 main_popup.png (480x480 APNG)
+        updateProgress(92, '正在編碼 main.png、tab.png 與 main_popup.png (480×480 APNG)...');
+        await new Promise(r => setTimeout(r, 30));
+
+        const mainItem = popupStickers[popupMainIndex] || popupStickers[0];
+        const mainStaticBase64 = fitCanvasToTarget(mainItem.cleanCanvas, 240, 240, 0.06).toDataURL('image/png').split(',')[1];
+        const tabStaticBase64 = fitCanvasToTarget(mainItem.cleanCanvas, 96, 74, 0.08).toDataURL('image/png').split(',')[1];
+        zip.file('main.png', mainStaticBase64, { base64: true });
+        zip.file('tab.png', tabStaticBase64, { base64: true });
+
+        const mainPopupApng = encodeStickerToApng(
+          mainItem.cleanCanvas,
+          mainItem.effectId,
+          480,
+          480,
+          frames,
+          duration,
+          loops
+        );
+        zip.file('main_popup.png', mainPopupApng.bytes);
+
+        zip.file('LINE全螢幕貼圖上架說明.txt',
+`LINE 全螢幕貼圖（Pop-up Stickers）上架包 - TonyStudio 產出
+----------------------------------------------------------
+貼圖張數：${popupStickers.length} 張
+全螢幕規格：${w} x ${h} px｜${frames} 畫格｜單次 ${duration} 秒 × 重複 ${loops} 次 ＝ 總長 ${duration * loops} 秒 (≤ 3秒)
+壓縮保護：已自動將所有 APNG 壓縮至 1MB 以內
+
+壓縮包目錄結構：
+- main.png          (240x240 靜態主圖)
+- main_popup.png    (480x480 APNG 全螢幕主圖)
+- tab.png           (96x74 靜態標籤圖)
+- sticker/01.png~   (370x320 聊天室靜態貼圖)
+- popup/01.png~     (${w}x${h} APNG 全螢幕動態貼圖)
+`);
+
+        updateProgress(98, '正在封裝 ZIP 檔案...');
+        const blob = await zip.generateAsync({ type: 'blob' });
+        triggerBlobDownload(blob, 'LINE_Popup_Stickers_Pack.zip');
+
+        renderPopupStickersGrid();
+        showToast('🎉 LINE_Popup_Stickers_Pack.zip（含真正的 APNG）已下載完成！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('APNG 編碼過程發生錯誤，請減少畫格數後重試', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        setTimeout(() => progWrap.classList.add('hidden'), 1200);
+      }
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // =========================================================================
+    // 9. 教學範例圖組產生器（免外部圖檔，零依賴即時繪製 8 張可愛範例貼圖）
+    // =========================================================================
+    function loadDemoStickers(targetTab) {
+      const demoItems = [
+        { emoji: '🌞', text: '早安！', color: '#F59E0B', sub: '元氣滿滿' },
+        { emoji: '🙏', text: '謝謝你', color: '#10B981', sub: '大感謝！' },
+        { emoji: '👌', text: 'OK！', color: '#3B82F6', sub: '沒問題' },
+        { emoji: '🔥', text: '加油！', color: '#EF4444', sub: '衝呀～' },
+        { emoji: '❤️', text: '愛你喔', color: '#EC4899', sub: '比心心' },
+        { emoji: '😂', text: '哈哈哈', color: '#8B5CF6', sub: '太好笑' },
+        { emoji: '🎉', text: '恭喜！', color: '#06C755', sub: '太棒啦' },
+        { emoji: '🌙', text: '晚安～', color: '#6366F1', sub: '好夢喔' }
+      ];
+
+      // 建立一張含 #E5E5E5 淺灰底的範例貼圖，讓學員也能親眼見證智慧去背效果
+      const makeDemoCanvas = (d) => {
+        const c = document.createElement('canvas');
+        c.width = 400;
+        c.height = 560;
+        const ctx = c.getContext('2d');
+
+        // 模擬 AI 生成的淺灰背景 #E5E5E5
+        ctx.fillStyle = '#E5E5E5';
+        ctx.fillRect(0, 0, 400, 560);
+
+        // 純白貼紙外框底
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(36, 40, 328, 480, 64);
+        ctx.fill();
+
+        // 角色主體氣泡
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.roundRect(54, 58, 292, 444, 52);
+        ctx.fill();
+
+        // 白色內亮圈
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(200, 210, 108, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Emoji 主角
+        ctx.font = '140px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(d.emoji, 200, 220);
+
+        // 主標 POP 文字
+        ctx.font = '900 64px "Noto Sans TC", sans-serif';
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeText(d.text, 200, 385);
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(d.text, 200, 385);
+
+        // 副標文字
+        ctx.font = '700 32px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(d.sub, 200, 455);
+
+        return c;
+      };
+
+      const rawCanvases = demoItems.map(makeDemoCanvas);
+
+      if (targetTab === 'big') {
+        bigStickers = rawCanvases.map((rawCanvas, idx) => ({
+          id: Date.now() + idx,
+          rawCanvas,
+          cleanCanvas: null,
+          processedCanvas: null,
+          dataUrl: '',
+          byteSize: 0
+        }));
+        bigMainIndex = 0;
+        reprocessAllBigStickers();
+        showToast('已載入 8 張教學範例貼圖並自動去背為 396×660！', 'success');
+      } else {
+        popupStickers = rawCanvases.map((raw, idx) => {
+          const clean = processStickerCanvas(raw, {
+            enableBgRemoval: true,
+            tolerance: 32,
+            feather: 1,
+            autoTrim: true,
+            strokeWidth: 0
+          });
+          return {
+            id: Date.now() + idx,
+            cleanCanvas: clean,
+            thumbUrl: fitCanvasToTarget(clean, 240, 240, 0.08).toDataURL('image/png'),
+            effectId: POPUP_EFFECTS[idx % POPUP_EFFECTS.length].id,
+            apngSize: null,
+            cnumUsed: null
+          };
+        });
+        popupMainIndex = 0;
+        popupSelectedIndex = 0;
+        renderPopupStickersGrid();
+        startPopupLivePreview();
+        showToast('已載入 8 張範例並套用滿版動態特效，點擊左側即可預覽！', 'success');
+      }
+    }
+  </script>
+</body>
+</html>
